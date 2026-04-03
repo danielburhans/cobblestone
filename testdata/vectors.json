@@ -1,0 +1,82 @@
+{
+  "vectors": [
+    {
+      "name": "aes128gcm_empty_payload",
+      "comment": "empty message",
+      "aead": "AEAD_AES_128_GCM",
+      "expect": "success",
+      "key": "59454c4c4f57205355424d4152494e45",
+      "aead_key": "e50ac3fa498a7a1cfb59851d26b67c3e",
+      "base_nonce": "e591e4e05c7075e3a19630e6",
+      "context": "",
+      "ciphertext": "jQt2TAuv8FiToAHpzHi2zqzwup5z5iife2mFj+stihVmHR5Hc3jre1OJdlXQUJhVzUy1khXwlat6spy/j3yoa8otwlOhTc3H",
+      "payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "payload_length": 0
+    },
+    {
+      "name": "aes128gcm_short_payload",
+      "comment": "short message, single chunk",
+      "aead": "AEAD_AES_128_GCM",
+      "expect": "success",
+      "key": "59454c4c4f57205355424d4152494e45",
+      "aead_key": "a3318c4bfff63943d2c6d7dbc0e86eb8",
+      "base_nonce": "edd82a9b7ef856142912b929",
+      "context": "",
+      "ciphertext": "AHAM7+0CDakyGfMj6F5PgnRdZkMfCJ1BqrkLqS+nidSQ0EfZqwtXwohAQtpjD9Aj9i7in0CUMPaImrI6VRpl3eHmF2fnSi0dt6tiW5kB3A==",
+      "payload_sha256": "59fdd34a0b323f6044e147b843d8ca246a9414d2c7a06c8e95a7e04c3cdaf395",
+      "payload_length": 7
+    },
+    {
+      "name": "aes256gcm_empty_payload",
+      "comment": "empty message",
+      "aead": "AEAD_AES_256_GCM",
+      "expect": "success",
+      "key": "59454c4c4f57205355424d4152494e452059454c4c4f57205355424d4152494e",
+      "aead_key": "9743f764ac9fccfaf733617c989c67bc67ee7e21f7fedbc864bab26356630e78",
+      "base_nonce": "d8857bff507d0677f95e6d44",
+      "context": "",
+      "ciphertext": "ywP6x9b2OJx41zv5+eI56OCUyutMsyrW15x/qLVxATbZ/Inn/1A4+xyTZAiS8dLXMbLiXoESwh+lCH82PQ49AvclLt4QmC1T",
+      "payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "payload_length": 0
+    },
+    {
+      "name": "aes256gcm_short_payload",
+      "comment": "short message, single chunk",
+      "aead": "AEAD_AES_256_GCM",
+      "expect": "success",
+      "key": "59454c4c4f57205355424d4152494e452059454c4c4f57205355424d4152494e",
+      "aead_key": "a35b71410a61ad877058f19e01d825ed422c68c07af14ba954b63e9cc4b0968b",
+      "base_nonce": "c03301c264f2fe9f7a403950",
+      "context": "",
+      "ciphertext": "suFSoW47uFy+w4rGMCbiWA1DrxUXIw4oCx2wJll6qVcRLXPdurkBJemLtkDKHhYRajeA3pd/QdQI9vxs6/0ELHVDhRXzH+agv2axUdZiXw==",
+      "payload_sha256": "59fdd34a0b323f6044e147b843d8ca246a9414d2c7a06c8e95a7e04c3cdaf395",
+      "payload_length": 7
+    },
+    {
+      "name": "chacha20poly1305_empty_payload",
+      "comment": "empty message",
+      "aead": "AEAD_CHACHA20_POLY1305",
+      "expect": "success",
+      "key": "59454c4c4f57205355424d4152494e452059454c4c4f57205355424d4152494e",
+      "aead_key": "29b1fe3a98010dab3e4dde5da5a45c67d8e28399dbc1a9b4507d09f17074e585",
+      "base_nonce": "1176144246c5a239da7417be",
+      "context": "",
+      "ciphertext": "s0ViaDZWDjAPnCjzNDUMGD+i8+jsjI2xtNT4pP6XOjVoKLroLwc4fcOGhEOYUWmpcEfKKdUe9IVwNZieFui/BmAqSkc2x2fJ",
+      "payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "payload_length": 0
+    },
+    {
+      "name": "chacha20poly1305_short_payload",
+      "comment": "short message, single chunk",
+      "aead": "AEAD_CHACHA20_POLY1305",
+      "expect": "success",
+      "key": "59454c4c4f57205355424d4152494e452059454c4c4f57205355424d4152494e",
+      "aead_key": "d6988033fb747a3bf6cdc064c4a6ab6d10fa7622065be4f755acced119e48a04",
+      "base_nonce": "843e9baf83ce4564a7164308",
+      "context": "",
+      "ciphertext": "xCZeqXGgx1RkBO9AaRDhHGV2Sy3wN/anY/CtyzDhjHQzceincw8cR8Kif17NLvkCsFy55TBW091vRt53HJV+i+qejJr83EQMcwxx",
+      "payload_sha256": "013f54400c82da08037759ada907a8b864e97de81c088a182062c4b5622fd2ab",
+      "payload_length": 3
+    }
+  ]
+}

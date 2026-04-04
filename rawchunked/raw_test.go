@@ -37,6 +37,11 @@ func newAEAD(t *testing.T) (cipher.AEAD, []byte) {
 }
 
 func TestRoundTrip(t *testing.T) {
+	if testing.Short() {
+		testRoundTrip(t, 70, cs+1000)
+		return
+	}
+
 	for _, length := range []int{0, 1000, cs - 1, cs, cs + 1, cs + 100, 2 * cs, 2*cs + 500} {
 		for _, stepSize := range []int{512, 600, 1000, cs - 1, cs, cs + 1} {
 			t.Run(fmt.Sprintf("len=%d,step=%d", length, stepSize), func(t *testing.T) {
@@ -1043,4 +1048,53 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 	if err == nil {
 		t.Error("corrupted first read: expected error, got nil")
 	}
+}
+
+// fakeAEAD is a cipher.AEAD with configurable overhead and nonce size.
+type fakeAEAD struct {
+	overhead, nonceSize int
+}
+
+func (f fakeAEAD) NonceSize() int                               { return f.nonceSize }
+func (f fakeAEAD) Overhead() int                                { return f.overhead }
+func (f fakeAEAD) Seal(dst, nonce, plaintext, ad []byte) []byte { return nil }
+func (f fakeAEAD) Open(dst, nonce, ciphertext, ad []byte) ([]byte, error) {
+	return nil, nil
+}
+
+func TestCheckAEAD(t *testing.T) {
+	t.Run("wrong overhead", func(t *testing.T) {
+		a := fakeAEAD{overhead: 12, nonceSize: 12}
+		nonce := make([]byte, 12)
+		for _, f := range []func() error{
+			func() error { _, err := rawchunked.NewEncryptWriter(a, nonce, nil); return err },
+			func() error { _, err := rawchunked.NewEncryptReader(a, nonce, nil); return err },
+			func() error { _, err := rawchunked.NewDecryptReader(a, nonce, nil); return err },
+			func() error {
+				_, err := rawchunked.NewDecryptReaderAt(a, nonce, bytes.NewReader(nil), 0)
+				return err
+			},
+		} {
+			if err := f(); err == nil {
+				t.Error("expected error for wrong overhead, got nil")
+			}
+		}
+	})
+	t.Run("short nonce", func(t *testing.T) {
+		a := fakeAEAD{overhead: 16, nonceSize: 8}
+		nonce := make([]byte, 8)
+		for _, f := range []func() error{
+			func() error { _, err := rawchunked.NewEncryptWriter(a, nonce, nil); return err },
+			func() error { _, err := rawchunked.NewEncryptReader(a, nonce, nil); return err },
+			func() error { _, err := rawchunked.NewDecryptReader(a, nonce, nil); return err },
+			func() error {
+				_, err := rawchunked.NewDecryptReaderAt(a, nonce, bytes.NewReader(nil), 0)
+				return err
+			},
+		} {
+			if err := f(); err == nil {
+				t.Error("expected error for short nonce, got nil")
+			}
+		}
+	})
 }

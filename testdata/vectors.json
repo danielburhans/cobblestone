@@ -267,6 +267,24 @@
       "ciphertext": "RR55WIyDDbWhomd4BbFUAYiojlLz1jKcLSOeNmuSPy89LWXJ93JhJlYdcbgy/2qIeoaub0BK2jYAuOUG0YVo8dhqLSgmPSFKGw=="
     },
     {
+      "name": "aes128gcm_short_key",
+      "comment": "valid ciphertext encrypted with too-short key",
+      "aead": "AEAD_AES_128_GCM",
+      "expect": "failure",
+      "key": "4f52414e4745205355424d4152494e",
+      "context": "",
+      "ciphertext": "dEqJqritKX23zD+htNL1eeZ4PZG3cezcmaiIxHaWDKVrc/et96r1G1KTUiugUF+Vh475fRWa0aUAtzXoT3I3j1LktQzEuc/ewQ=="
+    },
+    {
+      "name": "aes128gcm_long_key",
+      "comment": "valid ciphertext encrypted with too-long key",
+      "aead": "AEAD_AES_128_GCM",
+      "expect": "failure",
+      "key": "4f52414e4745205355424d4152494e4520",
+      "context": "",
+      "ciphertext": "7TvgC88MJ+em5pYQW9a452ovyygpRZqspM6I6C+K3UFp1n97c8Vnm/4k1dUBOSqEBCDdF/RzPdwARs+hpqBqu4HVsW3uw7dBrQ=="
+    },
+    {
       "name": "aes128gcm_wrong_context",
       "comment": "valid ciphertext decrypted with wrong context",
       "aead": "AEAD_AES_128_GCM",
@@ -655,6 +673,24 @@
       "ciphertext": "xPgV6Mr+H2LhoXKr3ZGmd/THlx6KWaf06vW+ZCc9KKv1ii+j+1Lj492WOodYkHTosXGLYfkoG58ApumQwEPg5/rOMlIU2gqyCw=="
     },
     {
+      "name": "aes256gcm_short_key",
+      "comment": "valid ciphertext encrypted with too-short key",
+      "aead": "AEAD_AES_256_GCM",
+      "expect": "failure",
+      "key": "4f52414e4745205355424d4152494e45204f52414e4745205355424d415249",
+      "context": "",
+      "ciphertext": "nr7kWY3emyAukT291rU2p3q+iZFY+tGtI6CuIMCX4zBuShcKNf8C5YM9dh1kPrhq9rJ+f3TA6XwAXpQpzNgx9QdFRsbWBzffEQ=="
+    },
+    {
+      "name": "aes256gcm_long_key",
+      "comment": "valid ciphertext encrypted with too-long key",
+      "aead": "AEAD_AES_256_GCM",
+      "expect": "failure",
+      "key": "4f52414e4745205355424d4152494e45204f52414e4745205355424d4152494e45",
+      "context": "",
+      "ciphertext": "D4hBHLAJlMkMKu2wkuIjQ9OM+9xCRYf4m1JI9aC2JkjuYoMY8JAE6tk9QYBZwoDcHgvJkwAFzHEAlrP5DeJRihLpcBjksi2S8Q=="
+    },
+    {
       "name": "aes256gcm_wrong_context",
       "comment": "valid ciphertext decrypted with wrong context",
       "aead": "AEAD_AES_256_GCM",
@@ -1041,6 +1077,24 @@
       "key": "4f52414e4745205355424d4152494e45204f52414e4745205355424d4152494e",
       "context": "",
       "ciphertext": "SuUHhdXxxOZVGTkySwvh9h9ANGsMwYaAGtbsUCpxcU7tPdCuLj0nVcHV4BrKu8KUxIONS71Pq/cAFQI1QzzFFMZPl2jxk2BZJQ=="
+    },
+    {
+      "name": "chacha20poly1305_short_key",
+      "comment": "valid ciphertext encrypted with too-short key",
+      "aead": "AEAD_CHACHA20_POLY1305",
+      "expect": "failure",
+      "key": "4f52414e4745205355424d4152494e45204f52414e4745205355424d415249",
+      "context": "",
+      "ciphertext": "s49ehEykQjLAS6e8BSLuU3oPH7Pb+PNyqiyxmgGViDV114eTWsoM6r/JWeshElU4iZLwqwFPukkAS4KodAi7O7qkfsqPRCLcyQ=="
+    },
+    {
+      "name": "chacha20poly1305_long_key",
+      "comment": "valid ciphertext encrypted with too-long key",
+      "aead": "AEAD_CHACHA20_POLY1305",
+      "expect": "failure",
+      "key": "4f52414e4745205355424d4152494e45204f52414e4745205355424d4152494e45",
+      "context": "",
+      "ciphertext": "F7Ju0+c5gE78M6aZ+jkPflnIXhMmL74wZmtbpze5EsdqVKluDmw33d8tClfwOpLebqic7m0U3Y8A5DB9ZRzJIoNLa9sSgWYYxQ=="
     },
     {
       "name": "chacha20poly1305_wrong_context",

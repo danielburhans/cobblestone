@@ -26,6 +26,11 @@ func newKey(t *testing.T) []byte {
 }
 
 func TestRoundTrip(t *testing.T) {
+	if testing.Short() {
+		testRoundTrip(t, 70, cs+1000)
+		return
+	}
+
 	for _, length := range []int{0, 1000, cs - 1, cs, cs + 1, cs + 100, 2 * cs, 2*cs + 500} {
 		for _, stepSize := range []int{512, 600, 1000, cs - 1, cs, cs + 1} {
 			t.Run(fmt.Sprintf("len=%d,step=%d", length, stepSize), func(t *testing.T) {
@@ -835,10 +840,10 @@ func TestSizeFunctions(t *testing.T) {
 			plaintext  int64
 			ciphertext int64
 		}{
-			{0, headerSize + overhead},                    // empty: 56 + 16 = 72
-			{1, headerSize + 1 + overhead},                // 1 byte: 56 + 17 = 73
-			{int64(cs - 1), headerSize + int64(cs-1) + overhead},  // just under chunk
-			{int64(cs), headerSize + int64(cs) + 2*overhead},      // exactly one chunk: needs empty final
+			{0, headerSize + overhead},                             // empty: 56 + 16 = 72
+			{1, headerSize + 1 + overhead},                         // 1 byte: 56 + 17 = 73
+			{int64(cs - 1), headerSize + int64(cs-1) + overhead},   // just under chunk
+			{int64(cs), headerSize + int64(cs) + 2*overhead},       // exactly one chunk: needs empty final
 			{int64(cs + 1), headerSize + int64(cs+1) + 2*overhead}, // just over chunk
 			{int64(2 * cs), headerSize + int64(2*cs) + 3*overhead}, // exactly two chunks
 		}

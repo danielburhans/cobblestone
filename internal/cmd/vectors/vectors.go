@@ -254,6 +254,36 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 	}
 
 	{
+		name := prefix + "_short_key"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid ciphertext encrypted with too-short key")
+		// Set the short key before expanding, so commitment and payload
+		// are valid for it. Only the key-size check should reject it.
+		shortKey := make([]byte, aeadType.KeySize-1)
+		copy(shortKey, "ORANGE SUBMARINE ORANGE SUBMARI")
+		v.Key(shortKey)
+		v.ExpandKey()
+		v.Chunk(1)
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_long_key"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid ciphertext encrypted with too-long key")
+		// Set the long key before expanding, so commitment and payload
+		// are valid for it. Only the key-size check should reject it.
+		longKey := make([]byte, aeadType.KeySize+1)
+		copy(longKey, "ORANGE SUBMARINE ORANGE SUBMARINES")
+		v.Key(longKey)
+		v.ExpandKey()
+		v.Chunk(1)
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
 		name := prefix + "_wrong_context"
 		v := testkit.NewTestVector(name, aeadType)
 		v.Comment("valid ciphertext decrypted with wrong context")

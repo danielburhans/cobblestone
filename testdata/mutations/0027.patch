@@ -1,0 +1,15 @@
+CiphertextSize uses ceiling division for chunk count, not accounting for empty final chunk
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..5a47860 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -34,7 +34,7 @@ func PlaintextSize(ciphertextSize int64) (int64, error) {
+ // CiphertextSize returns the size of the ciphertext corresponding to a given
+ // plaintext size.
+ func CiphertextSize(plaintextSize int64) int64 {
+-	chunks := (plaintextSize + rawchunked.ChunkSize) / rawchunked.ChunkSize
++	chunks := (plaintextSize + rawchunked.ChunkSize - 1) / rawchunked.ChunkSize
+ 	return saltSize + commitmentSize + plaintextSize + chunks*rawchunked.ChunkOverhead
+ }
+ 

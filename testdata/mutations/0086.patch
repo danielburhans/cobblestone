@@ -1,0 +1,14 @@
+EncryptReader.Read doesn't reset buffer on error, may return partial plaintext on next Read
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..c783b85 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -203,7 +203,6 @@ func (r *EncryptReader) Read(p []byte) (int, error) {
+ 	if err := r.feedBuffer(); err != nil {
+ 		r.err = err
+ 		if err != io.EOF {
+-			r.buf.Reset()
+ 			return 0, err
+ 		}
+ 	}

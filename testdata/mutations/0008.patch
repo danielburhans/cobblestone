@@ -1,0 +1,15 @@
+remove null byte separator between AEAD name and salt in HKDF info
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..e1c57db 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -38,7 +38,7 @@ func CiphertextSize(plaintextSize int64) int64 {
+ 	return saltSize + commitmentSize + plaintextSize + chunks*rawchunked.ChunkOverhead
+ }
+ 
+-const infoPrefix = "c2sp.org/chunked-encryption@v1+AEAD_AES_128_GCM\x00"
++const infoPrefix = "c2sp.org/chunked-encryption@v1+AEAD_AES_128_GCM"
+ 
+ func expandKey(key, salt []byte, context string) (aead cipher.AEAD, nonce, commitment []byte) {
+ 	// key || base nonce || commitment = HKDF-Expand(prk = input key,

@@ -1,0 +1,18 @@
+ignore AEAD.Open error when validating final chunk in DecryptReaderAt constructor
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..4f3c818 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -339,10 +339,7 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
+ 	}
+ 	var nonceBuf [maxNonceSize]byte
+ 	nonce := aeadNonce(&nonceBuf, &r.baseNonce, nonceForChunk(finalChunkIndex), r.a)
+-	plaintext, err := aead.Open(finalChunk[:0], nonce[:], finalChunk, nil)
+-	if err != nil {
+-		return nil, fmt.Errorf("failed to decrypt and authenticate final chunk: %w", err)
+-	}
++	plaintext, _ := aead.Open(finalChunk[:0], nonce[:], finalChunk, nil)
+ 	r.cache.Store(&cachedChunk{off: finalChunkOff, data: plaintext})
+ 
+ 	return r, nil

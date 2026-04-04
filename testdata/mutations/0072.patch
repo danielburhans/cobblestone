@@ -1,0 +1,14 @@
+don't reset buffer after flushing chunk in EncryptWriter, accumulating previous chunk data
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..0add9e5 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -166,7 +166,6 @@ func (w *EncryptWriter) flushChunk() error {
+ 	incNonce(&w.counter)
+ 	ciphertext := w.a.Seal(w.buf.Bytes()[:0], nonce, w.buf.Bytes(), nil)
+ 	_, err := w.dst.Write(ciphertext)
+-	w.buf.Reset()
+ 	return err
+ }
+ 

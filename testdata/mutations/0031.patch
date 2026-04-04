@@ -1,0 +1,15 @@
+read commitment from wrong offset (commitmentSize instead of saltSize) in DecryptReaderAt
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..bd77748 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -150,7 +150,7 @@ func NewDecryptReaderAt(key []byte, context string, src io.ReaderAt, size int64)
+ 	}
+ 	aead, nonce, expectedCommitment := expandKey(key, salt, context)
+ 	commitment := make([]byte, commitmentSize)
+-	if _, err := src.ReadAt(commitment, saltSize); err != nil {
++	if _, err := src.ReadAt(commitment, commitmentSize); err != nil {
+ 		return nil, err
+ 	}
+ 	if !hmac.Equal(commitment, expectedCommitment) {

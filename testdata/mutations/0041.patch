@@ -1,0 +1,16 @@
+EncryptReader writes commitment before salt in header (wrong order)
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..68b6412 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -99,8 +99,8 @@ func NewEncryptReader(key []byte, context string, src io.Reader) (io.Reader, err
+ 		return nil, err
+ 	}
+ 	return io.MultiReader(
+-		bytes.NewReader(salt),
+ 		bytes.NewReader(commitment),
++		bytes.NewReader(salt),
+ 		r,
+ 	), nil
+ }

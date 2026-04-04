@@ -1,0 +1,18 @@
+skip flushing final chunk on Close, omitting the terminating short chunk
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..40f035f 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -151,11 +151,6 @@ func (w *EncryptWriter) Close() error {
+ 		return w.err
+ 	}
+ 
+-	w.err = w.flushChunk()
+-	if w.err != nil {
+-		return w.err
+-	}
+-
+ 	w.err = errors.New("the EncryptWriter is closed")
+ 	return nil
+ }

@@ -1,0 +1,14 @@
+don't copy baseNonce into nonceBuf before XOR, accumulating XOR of all counters into nonce
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..7fce798 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -92,7 +92,6 @@ func nonceForChunk(chunkIndex int64) *[nonceCounterSize]byte {
+ 
+ func aeadNonce(nonceBuf, baseNonce *[maxNonceSize]byte, counter *[nonceCounterSize]byte, a cipher.AEAD) []byte {
+ 	nonce := nonceBuf[:a.NonceSize()]
+-	copy(nonce, baseNonce[:])
+ 	counterSpace := nonce[len(nonce)-nonceCounterSize:]
+ 	subtle.XORBytes(counterSpace, counterSpace, counter[:])
+ 	return nonce

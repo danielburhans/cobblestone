@@ -1,0 +1,14 @@
+SectionReader length uses full size instead of size minus header, exposing data beyond ciphertext
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..7ff9fd8 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -156,6 +156,6 @@ func NewDecryptReaderAt(key []byte, context string, src io.ReaderAt, size int64)
+ 	if !hmac.Equal(commitment, expectedCommitment) {
+ 		return nil, fmt.Errorf("invalid commitment")
+ 	}
+-	rawReaderAt := io.NewSectionReader(src, saltSize+commitmentSize, size-saltSize-commitmentSize)
++	rawReaderAt := io.NewSectionReader(src, saltSize+commitmentSize, size)
+ 	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size-saltSize-commitmentSize)
+ }

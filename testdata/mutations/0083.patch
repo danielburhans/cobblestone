@@ -1,0 +1,15 @@
+EncryptReader treats EOF from CopyN as error, failing to encrypt the final short chunk
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..92c300c 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -221,7 +221,7 @@ func (r *EncryptReader) feedBuffer() error {
+ 
+ 	// CopyN will use r.buf.ReadFrom/WriteTo to fill the buffer directly.
+ 	_, err := io.CopyN(&r.buf, r.src, ChunkSize)
+-	if err != nil && err != io.EOF {
++	if err != nil {
+ 		return err
+ 	}
+ 

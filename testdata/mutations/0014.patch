@@ -1,0 +1,15 @@
+wrong commitment size: 16 instead of 32 bytes
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..8164ebf 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -19,7 +19,7 @@
+ const KeySize = 16
+ 
+ const saltSize = 24
+-const commitmentSize = 32
++const commitmentSize = 16
+ const nonceSize = 96 / 8
+ 
+ // PlaintextSize returns the size of the plaintext corresponding to a given

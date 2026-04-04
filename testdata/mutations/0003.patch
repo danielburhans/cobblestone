@@ -1,0 +1,16 @@
+increment counter before encryption instead of after, making first chunk use counter 1 instead of 0
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..99e8117 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -162,8 +162,8 @@ func (w *EncryptWriter) Close() error {
+ 
+ func (w *EncryptWriter) flushChunk() error {
+ 	w.buf.Grow(ChunkOverhead)
+-	nonce := aeadNonce(&w.nonceBuf, &w.baseNonce, &w.counter, w.a)
+ 	incNonce(&w.counter)
++	nonce := aeadNonce(&w.nonceBuf, &w.baseNonce, &w.counter, w.a)
+ 	ciphertext := w.a.Seal(w.buf.Bytes()[:0], nonce, w.buf.Bytes(), nil)
+ 	_, err := w.dst.Write(ciphertext)
+ 	w.buf.Reset()

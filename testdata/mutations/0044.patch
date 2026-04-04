@@ -1,0 +1,15 @@
+use ChunkSize instead of encChunkSize for ciphertext offset in ReadAt
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..e6f755d 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -359,7 +359,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 	chunk := make([]byte, encChunkSize)
+ 	for len(p) > 0 && off < r.size {
+ 		chunkIndex := off / ChunkSize
+-		chunkOff := chunkIndex * encChunkSize
++		chunkOff := chunkIndex * ChunkSize
+ 		chunkSize := min(encChunkSize, r.size-chunkIndex*ChunkSize+ChunkOverhead)
+ 
+ 		cached := r.cache.Load()

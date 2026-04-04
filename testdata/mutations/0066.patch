@@ -1,0 +1,16 @@
+skip minimum size check in NewDecryptReaderAt, may panic on short input
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..9e4712c 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -141,9 +141,6 @@ func NewDecryptReaderAt(key []byte, context string, src io.ReaderAt, size int64)
+ 	if len(key) != KeySize {
+ 		return nil, fmt.Errorf("invalid key size: %d", len(key))
+ 	}
+-	if size < saltSize+commitmentSize {
+-		return nil, fmt.Errorf("input too short")
+-	}
+ 	salt := make([]byte, saltSize)
+ 	if _, err := src.ReadAt(salt, 0); err != nil {
+ 		return nil, err

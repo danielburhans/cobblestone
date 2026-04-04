@@ -1,0 +1,15 @@
+off-by-one in buffer fill limit (ChunkSize-1), never filling chunks completely during Write
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..373c82a 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -127,7 +127,7 @@ func (w *EncryptWriter) Write(p []byte) (n int, err error) {
+ 
+ 	total := len(p)
+ 	for len(p) > 0 {
+-		n := min(len(p), ChunkSize-w.buf.Len())
++		n := min(len(p), ChunkSize-w.buf.Len()-1)
+ 		w.buf.Write(p[:n])
+ 		p = p[n:]
+ 

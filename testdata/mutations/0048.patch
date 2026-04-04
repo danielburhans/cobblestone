@@ -1,0 +1,15 @@
+EncryptReader reads encChunkSize instead of ChunkSize plaintext bytes
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..dd10ff9 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -220,7 +220,7 @@ func (r *EncryptReader) feedBuffer() error {
+ 	}
+ 
+ 	// CopyN will use r.buf.ReadFrom/WriteTo to fill the buffer directly.
+-	_, err := io.CopyN(&r.buf, r.src, ChunkSize)
++	_, err := io.CopyN(&r.buf, r.src, encChunkSize)
+ 	if err != nil && err != io.EOF {
+ 		return err
+ 	}

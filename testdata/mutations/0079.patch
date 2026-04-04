@@ -1,0 +1,15 @@
+pass nonce as AAD to AEAD.Open in DecryptReaderAt instead of nil
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..050b149 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -381,7 +381,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 			}
+ 			var nonceBuf [maxNonceSize]byte
+ 			nonce := aeadNonce(&nonceBuf, &r.baseNonce, nonceForChunk(chunkIndex), r.a)
+-			plaintext, err = r.a.Open(chunk[:0], nonce[:], chunk[:chunkSize], nil)
++			plaintext, err = r.a.Open(chunk[:0], nonce[:], chunk[:chunkSize], nonce[:])
+ 			if err != nil {
+ 				return n, fmt.Errorf("failed to decrypt and authenticate chunk at offset %d: %w", chunkOff, err)
+ 			}

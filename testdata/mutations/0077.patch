@@ -1,0 +1,14 @@
+don't clear cacheUpdate on cache hit, may overwrite cache with stale earlier chunk when read spans chunks
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..9ac35d3 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -366,7 +366,6 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 		var plaintext []byte
+ 		if cached != nil && cached.off == chunkOff {
+ 			plaintext = cached.data
+-			cacheUpdate = nil
+ 		} else {
+ 			nn, err := r.src.ReadAt(chunk[:chunkSize], chunkOff)
+ 			if err == io.EOF {

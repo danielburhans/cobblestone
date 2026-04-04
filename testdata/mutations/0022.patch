@@ -1,0 +1,17 @@
+use OR instead of XOR to combine base nonce with counter
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..f25685a 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -94,7 +94,9 @@ func aeadNonce(nonceBuf, baseNonce *[maxNonceSize]byte, counter *[nonceCounterSi
+ 	nonce := nonceBuf[:a.NonceSize()]
+ 	copy(nonce, baseNonce[:])
+ 	counterSpace := nonce[len(nonce)-nonceCounterSize:]
+-	subtle.XORBytes(counterSpace, counterSpace, counter[:])
++	for i := range counterSpace {
++		counterSpace[i] |= counter[i]
++	}
+ 	return nonce
+ }
+ 

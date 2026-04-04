@@ -1,0 +1,15 @@
+DecryptReader treats EOF from CopyN as error, failing to decrypt the final short chunk
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..d59b826 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -289,7 +289,7 @@ func (r *DecryptReader) feedBuffer() error {
+ 
+ 	// CopyN will use r.buf.ReadFrom/WriteTo to fill the buffer directly.
+ 	_, err := io.CopyN(&r.buf, r.src, encChunkSize)
+-	if err != nil && err != io.EOF {
++	if err != nil {
+ 		return err
+ 	}
+ 

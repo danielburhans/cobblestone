@@ -1,0 +1,17 @@
+never update cache in DecryptReaderAt.ReadAt, only using initial final-chunk cache
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..cb5e88f 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -395,9 +395,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 		off += int64(copySize)
+ 		n += copySize
+ 	}
+-	if cacheUpdate != nil {
+-		r.cache.Store(cacheUpdate)
+-	}
++	_ = cacheUpdate
+ 	if off == r.size {
+ 		return n, io.EOF
+ 	}

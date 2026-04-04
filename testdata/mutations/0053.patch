@@ -1,0 +1,15 @@
+DecryptReaderAt.ReadAt doesn't return io.EOF when read reaches end of plaintext
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..91d3bed 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -398,8 +398,5 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 	if cacheUpdate != nil {
+ 		r.cache.Store(cacheUpdate)
+ 	}
+-	if off == r.size {
+-		return n, io.EOF
+-	}
+ 	return n, nil
+ }

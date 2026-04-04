@@ -1,0 +1,15 @@
+flush chunk on > ChunkSize instead of == ChunkSize, allowing oversized chunks
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..5542c2a 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -131,7 +131,7 @@ func (w *EncryptWriter) Write(p []byte) (n int, err error) {
+ 		w.buf.Write(p[:n])
+ 		p = p[n:]
+ 
+-		if w.buf.Len() == ChunkSize {
++		if w.buf.Len() > ChunkSize {
+ 			if err := w.flushChunk(); err != nil {
+ 				w.err = err
+ 				return 0, err

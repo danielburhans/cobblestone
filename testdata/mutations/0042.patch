@@ -1,0 +1,16 @@
+remove AEAD overhead size check, allowing AEADs with non-16-byte tags
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..3a0d21f 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -48,9 +48,6 @@ func PlaintextSize(encryptedSize int64) (int64, error) {
+ }
+ 
+ func checkAEAD(a cipher.AEAD, baseNonce []byte) error {
+-	if a.Overhead() != ChunkOverhead {
+-		return fmt.Errorf("unsupported AEAD overhead: %d, want %d", a.Overhead(), ChunkOverhead)
+-	}
+ 	if a.NonceSize() > maxNonceSize {
+ 		return fmt.Errorf("unsupported AEAD nonce size: %d, want at most %d", a.NonceSize(), maxNonceSize)
+ 	}

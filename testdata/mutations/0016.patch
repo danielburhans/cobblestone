@@ -1,0 +1,15 @@
+increment counter in little-endian order instead of big-endian
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..fa24220 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -73,7 +73,7 @@ func checkCounter(counter *[nonceCounterSize]byte) error {
+ }
+ 
+ func incNonce(nonce *[nonceCounterSize]byte) {
+-	for i := len(nonce) - 1; i >= 0; i-- {
++	for i := 0; i < len(nonce); i++ {
+ 		nonce[i]++
+ 		if nonce[i] != 0 {
+ 			return

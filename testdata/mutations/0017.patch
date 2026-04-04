@@ -1,0 +1,15 @@
+use little-endian encoding for chunk index in nonceForChunk (random access)
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..fc66523 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -84,7 +84,7 @@ func incNonce(nonce *[nonceCounterSize]byte) {
+ 
+ func nonceForChunk(chunkIndex int64) *[nonceCounterSize]byte {
+ 	var buf [8]byte
+-	binary.BigEndian.PutUint64(buf[:], uint64(chunkIndex))
++	binary.LittleEndian.PutUint64(buf[:], uint64(chunkIndex))
+ 	var nonce [nonceCounterSize]byte
+ 	copy(nonce[:], buf[8-nonceCounterSize:])
+ 	return &nonce

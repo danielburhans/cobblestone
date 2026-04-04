@@ -1,0 +1,15 @@
+compute plaintext offset within chunk using ciphertext chunk offset instead of plaintext chunk offset
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..d4b5f30 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -388,7 +388,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 			cacheUpdate = &cachedChunk{off: chunkOff, data: plaintext}
+ 		}
+ 
+-		plainChunkOff := int(off - chunkIndex*ChunkSize)
++		plainChunkOff := int(off - chunkOff)
+ 		copySize := min(len(plaintext)-plainChunkOff, len(p))
+ 		copy(p, plaintext[plainChunkOff:plainChunkOff+copySize])
+ 		p = p[copySize:]

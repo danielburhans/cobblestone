@@ -1,0 +1,15 @@
+off-by-one: final chunk index is chunks instead of chunks-1, reading past ciphertext
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..4473530 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -330,7 +330,7 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
+ 	r.size = size - chunks*ChunkOverhead
+ 
+ 	// Check that size is valid by decrypting the final chunk.
+-	finalChunkIndex := chunks - 1
++	finalChunkIndex := chunks
+ 	finalChunkOff := finalChunkIndex * encChunkSize
+ 	finalChunkSize := size - finalChunkOff
+ 	finalChunk := make([]byte, finalChunkSize)

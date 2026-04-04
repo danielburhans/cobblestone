@@ -1,0 +1,15 @@
+don't subtract ChunkOverhead when truncating buffer after decryption, leaking AEAD tag bytes as plaintext
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..1b72953 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -299,7 +299,7 @@ func (r *DecryptReader) feedBuffer() error {
+ 	if _, err := r.a.Open(ciphertext[:0], nonce, ciphertext, nil); err != nil {
+ 		return err
+ 	}
+-	r.buf.Truncate(len(ciphertext) - ChunkOverhead)
++	r.buf.Truncate(len(ciphertext))
+ 	return err
+ }
+ 

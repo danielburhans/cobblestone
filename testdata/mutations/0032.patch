@@ -1,0 +1,17 @@
+skip counter overflow check in DecryptReader.feedBuffer
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..464cc00 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -283,10 +283,6 @@ func (r *DecryptReader) feedBuffer() error {
+ 		panic("chunked: internal error: feedBuffer called with dirty buffer")
+ 	}
+ 
+-	if err := checkCounter(&r.counter); err != nil {
+-		return err
+-	}
+-
+ 	// CopyN will use r.buf.ReadFrom/WriteTo to fill the buffer directly.
+ 	_, err := io.CopyN(&r.buf, r.src, encChunkSize)
+ 	if err != nil && err != io.EOF {

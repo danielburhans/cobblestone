@@ -1,0 +1,15 @@
+wrong nonce size: 128 bits instead of 96 bits
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..817262a 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -20,7 +20,7 @@
+ 
+ const saltSize = 24
+ const commitmentSize = 32
+-const nonceSize = 96 / 8
++const nonceSize = 128 / 8
+ 
+ // PlaintextSize returns the size of the plaintext corresponding to a given
+ // ciphertext size, or an error if the ciphertext size is invalid.

@@ -1,0 +1,15 @@
+EncryptWriter.Write returns buffered bytes instead of total written, breaking io.Writer contract
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..b3f98c4 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -142,7 +142,7 @@ func (w *EncryptWriter) Write(p []byte) (n int, err error) {
+ 			}
+ 		}
+ 	}
+-	return total, nil
++	return w.buf.Len(), nil
+ }
+ 
+ // Close flushes the last chunk. It does not close the underlying Writer.

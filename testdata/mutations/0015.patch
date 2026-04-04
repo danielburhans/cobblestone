@@ -1,0 +1,15 @@
+chunk size off by one: 16383 instead of 16384
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..e22d091 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -15,7 +15,7 @@
+ 	"sync/atomic"
+ )
+ 
+-const ChunkSize = 16 * 1024
++const ChunkSize = 16*1024 - 1
+ const ChunkOverhead = 16
+ const encChunkSize = ChunkSize + ChunkOverhead
+ const minNonceSize = 12

@@ -1,0 +1,21 @@
+cache chunk data before AEAD authentication in DecryptReaderAt, serving unauthenticated data from cache on reread
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..de3b2c8 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -379,13 +379,13 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 			if err != nil {
+ 				return n, fmt.Errorf("failed to read chunk at offset %d: %w", chunkOff, err)
+ 			}
++			cacheUpdate = &cachedChunk{off: chunkOff, data: append([]byte(nil), chunk[:chunkSize-ChunkOverhead]...)}
+ 			var nonceBuf [maxNonceSize]byte
+ 			nonce := aeadNonce(&nonceBuf, &r.baseNonce, nonceForChunk(chunkIndex), r.a)
+ 			plaintext, err = r.a.Open(chunk[:0], nonce[:], chunk[:chunkSize], nil)
+ 			if err != nil {
+ 				return n, fmt.Errorf("failed to decrypt and authenticate chunk at offset %d: %w", chunkOff, err)
+ 			}
+-			cacheUpdate = &cachedChunk{off: chunkOff, data: plaintext}
+ 		}
+ 
+ 		plainChunkOff := int(off - chunkIndex*ChunkSize)

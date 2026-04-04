@@ -1,0 +1,16 @@
+remove minimum nonce size check, allowing AEADs with nonces shorter than 12 bytes
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..05568f9 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -54,9 +54,6 @@ func checkAEAD(a cipher.AEAD, baseNonce []byte) error {
+ 	if a.NonceSize() > maxNonceSize {
+ 		return fmt.Errorf("unsupported AEAD nonce size: %d, want at most %d", a.NonceSize(), maxNonceSize)
+ 	}
+-	if a.NonceSize() < minNonceSize {
+-		return fmt.Errorf("unsupported AEAD nonce size: %d, want at least %d", a.NonceSize(), minNonceSize)
+-	}
+ 	if len(baseNonce) != a.NonceSize() {
+ 		return fmt.Errorf("base nonce length %d does not match AEAD nonce size %d", len(baseNonce), a.NonceSize())
+ 	}

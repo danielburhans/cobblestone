@@ -1,0 +1,16 @@
+don't check error state in EncryptWriter.Write, allowing writes after Close or error
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..ff19f60 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -118,9 +118,6 @@ func NewEncryptWriter(aead cipher.AEAD, baseNonce []byte, dst io.Writer) (*Encry
+ }
+ 
+ func (w *EncryptWriter) Write(p []byte) (n int, err error) {
+-	if w.err != nil {
+-		return 0, w.err
+-	}
+ 	if len(p) == 0 {
+ 		return 0, nil
+ 	}

@@ -1,0 +1,22 @@
+don't handle ReadAt returning (n, io.EOF) for last chunk, failing on valid final chunk reads
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..a1d01f4 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -368,14 +368,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 			plaintext = cached.data
+ 			cacheUpdate = nil
+ 		} else {
+-			nn, err := r.src.ReadAt(chunk[:chunkSize], chunkOff)
+-			if err == io.EOF {
+-				if int64(nn) != chunkSize {
+-					err = io.ErrUnexpectedEOF
+-				} else {
+-					err = nil
+-				}
+-			}
++			_, err := r.src.ReadAt(chunk[:chunkSize], chunkOff)
+ 			if err != nil {
+ 				return n, fmt.Errorf("failed to read chunk at offset %d: %w", chunkOff, err)
+ 			}

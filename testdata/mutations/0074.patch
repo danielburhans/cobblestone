@@ -1,0 +1,17 @@
+don't check error state before Close, allowing double-close to flush an extra empty chunk
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..010a681 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -147,10 +147,6 @@ func (w *EncryptWriter) Write(p []byte) (n int, err error) {
+ 
+ // Close flushes the last chunk. It does not close the underlying Writer.
+ func (w *EncryptWriter) Close() error {
+-	if w.err != nil {
+-		return w.err
+-	}
+-
+ 	w.err = w.flushChunk()
+ 	if w.err != nil {
+ 		return w.err

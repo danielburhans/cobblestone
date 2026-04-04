@@ -1,0 +1,15 @@
+wrong salt size: 32 instead of 24 bytes
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..ffc838e 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -18,7 +18,7 @@
+ 
+ const KeySize = 16
+ 
+-const saltSize = 24
++const saltSize = 32
+ const commitmentSize = 32
+ const nonceSize = 96 / 8
+ 

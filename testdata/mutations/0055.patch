@@ -1,0 +1,15 @@
+nonceForChunk takes first 5 bytes of big-endian uint64 instead of last 5 (wrong byte order)
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..b5b77d0 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -86,7 +86,7 @@ func nonceForChunk(chunkIndex int64) *[nonceCounterSize]byte {
+ 	var buf [8]byte
+ 	binary.BigEndian.PutUint64(buf[:], uint64(chunkIndex))
+ 	var nonce [nonceCounterSize]byte
+-	copy(nonce[:], buf[8-nonceCounterSize:])
++	copy(nonce[:], buf[:nonceCounterSize])
+ 	return &nonce
+ }
+ 

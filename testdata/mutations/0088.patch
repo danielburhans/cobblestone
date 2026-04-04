@@ -1,0 +1,20 @@
+EncryptWriter writes zero commitment instead of derived one, breaking commitment verification
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..94da382 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -71,11 +71,11 @@ func NewEncryptWriter(key []byte, context string, dst io.Writer) (io.WriteCloser
+ 	}
+ 	salt := make([]byte, saltSize)
+ 	rand.Read(salt)
+-	aead, nonce, commitment := expandKey(key, salt, context)
++	aead, nonce, _ := expandKey(key, salt, context)
+ 	if _, err := dst.Write(salt); err != nil {
+ 		return nil, err
+ 	}
+-	if _, err := dst.Write(commitment); err != nil {
++	if _, err := dst.Write(make([]byte, commitmentSize)); err != nil {
+ 		return nil, err
+ 	}
+ 	return rawchunked.NewEncryptWriter(aead, nonce, dst)

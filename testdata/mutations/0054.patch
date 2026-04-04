@@ -1,0 +1,15 @@
+subtract only one ChunkOverhead instead of chunks*ChunkOverhead for plaintext size in DecryptReaderAt
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..f582c7f 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -327,7 +327,7 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	r.size = size - chunks*ChunkOverhead
++	r.size = size - ChunkOverhead
+ 
+ 	// Check that size is valid by decrypting the final chunk.
+ 	finalChunkIndex := chunks - 1

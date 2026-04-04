@@ -1,0 +1,18 @@
+ignore AEAD.Open error in DecryptReaderAt.ReadAt, returning unauthenticated plaintext
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..58a5983 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -381,10 +381,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 			}
+ 			var nonceBuf [maxNonceSize]byte
+ 			nonce := aeadNonce(&nonceBuf, &r.baseNonce, nonceForChunk(chunkIndex), r.a)
+-			plaintext, err = r.a.Open(chunk[:0], nonce[:], chunk[:chunkSize], nil)
+-			if err != nil {
+-				return n, fmt.Errorf("failed to decrypt and authenticate chunk at offset %d: %w", chunkOff, err)
+-			}
++			plaintext, _ = r.a.Open(chunk[:0], nonce[:], chunk[:chunkSize], nil)
+ 			cacheUpdate = &cachedChunk{off: chunkOff, data: plaintext}
+ 		}
+ 

@@ -1,0 +1,15 @@
+use encChunkSize instead of ChunkSize to compute chunk index in ReadAt (wrong divisor)
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..5ef2db3 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -358,7 +358,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 	var cacheUpdate *cachedChunk
+ 	chunk := make([]byte, encChunkSize)
+ 	for len(p) > 0 && off < r.size {
+-		chunkIndex := off / ChunkSize
++		chunkIndex := off / encChunkSize
+ 		chunkOff := chunkIndex * encChunkSize
+ 		chunkSize := min(encChunkSize, r.size-chunkIndex*ChunkSize+ChunkOverhead)
+ 

@@ -1,0 +1,14 @@
+don't increment counter after encrypting a chunk in EncryptWriter (all chunks use same nonce)
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..ce47387 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -163,7 +163,6 @@ func (w *EncryptWriter) Close() error {
+ func (w *EncryptWriter) flushChunk() error {
+ 	w.buf.Grow(ChunkOverhead)
+ 	nonce := aeadNonce(&w.nonceBuf, &w.baseNonce, &w.counter, w.a)
+-	incNonce(&w.counter)
+ 	ciphertext := w.a.Seal(w.buf.Bytes()[:0], nonce, w.buf.Bytes(), nil)
+ 	_, err := w.dst.Write(ciphertext)
+ 	w.buf.Reset()

@@ -1,0 +1,19 @@
+write commitment before salt in ciphertext header (wrong order)
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..7194092 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -72,10 +72,10 @@ func NewEncryptWriter(key []byte, context string, dst io.Writer) (io.WriteCloser
+ 	salt := make([]byte, saltSize)
+ 	rand.Read(salt)
+ 	aead, nonce, commitment := expandKey(key, salt, context)
+-	if _, err := dst.Write(salt); err != nil {
++	if _, err := dst.Write(commitment); err != nil {
+ 		return nil, err
+ 	}
+-	if _, err := dst.Write(commitment); err != nil {
++	if _, err := dst.Write(salt); err != nil {
+ 		return nil, err
+ 	}
+ 	return rawchunked.NewEncryptWriter(aead, nonce, dst)

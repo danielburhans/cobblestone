@@ -1,0 +1,17 @@
+skip commitment verification in NewDecryptReaderAt, accepting any commitment
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..197e760 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -153,9 +153,7 @@ func NewDecryptReaderAt(key []byte, context string, src io.ReaderAt, size int64)
+ 	if _, err := src.ReadAt(commitment, saltSize); err != nil {
+ 		return nil, err
+ 	}
+-	if !hmac.Equal(commitment, expectedCommitment) {
+-		return nil, fmt.Errorf("invalid commitment")
+-	}
++	_ = expectedCommitment
+ 	rawReaderAt := io.NewSectionReader(src, saltSize+commitmentSize, size-saltSize-commitmentSize)
+ 	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size-saltSize-commitmentSize)
+ }

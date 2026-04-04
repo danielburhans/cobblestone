@@ -1,0 +1,15 @@
+use SHA-224 instead of SHA-256 for HKDF-Expand hash
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..8a717fc 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -47,7 +47,7 @@ func expandKey(key, salt []byte, context string) (aead cipher.AEAD, nonce, commi
+ 	info = append(info, infoPrefix...)
+ 	info = append(info, salt...)
+ 	info = append(info, context...)
+-	out, _ := hkdf.Expand(sha256.New, key, string(info), KeySize+nonceSize+commitmentSize)
++	out, _ := hkdf.Expand(sha256.New224, key, string(info), KeySize+nonceSize+commitmentSize)
+ 	aeadKey := out[:KeySize]
+ 	nonce = out[KeySize : KeySize+nonceSize]
+ 	commitment = out[KeySize+nonceSize:]

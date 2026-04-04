@@ -1,0 +1,15 @@
+pass nonce as AAD to AEAD.Open in DecryptReader instead of nil
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..9c625a1 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -296,7 +296,7 @@ func (r *DecryptReader) feedBuffer() error {
+ 	ciphertext := r.buf.Bytes()
+ 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
+ 	incNonce(&r.counter)
+-	if _, err := r.a.Open(ciphertext[:0], nonce, ciphertext, nil); err != nil {
++	if _, err := r.a.Open(ciphertext[:0], nonce, ciphertext, nonce); err != nil {
+ 		return err
+ 	}
+ 	r.buf.Truncate(len(ciphertext) - ChunkOverhead)

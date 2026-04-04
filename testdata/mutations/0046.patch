@@ -1,0 +1,19 @@
+skip encrypted size validation in EncryptedChunkCount, accepting invalid sizes
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..c878cfa 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -26,12 +26,6 @@
+ func EncryptedChunkCount(encryptedSize int64) (int64, error) {
+ 	chunks := (encryptedSize + encChunkSize - 1) / encChunkSize
+ 
+-	plaintextSize := encryptedSize - chunks*ChunkOverhead
+-	expChunks := (plaintextSize + ChunkSize) / ChunkSize
+-	if expChunks != chunks {
+-		return 0, fmt.Errorf("invalid encrypted message size: %d", encryptedSize)
+-	}
+-
+ 	if chunks > maxChunks {
+ 		return 0, fmt.Errorf("encrypted message too large: %d chunks, want at most %d", chunks, maxChunks)
+ 	}

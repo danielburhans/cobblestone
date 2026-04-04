@@ -1,0 +1,18 @@
+bypass EncryptedChunkCount validation in DecryptReaderAt, accepting invalid ciphertext sizes
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..7716332 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -323,10 +323,7 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
+ 
+ 	r := &DecryptReaderAt{a: aead, src: src}
+ 	copy(r.baseNonce[:], baseNonce)
+-	chunks, err := EncryptedChunkCount(size)
+-	if err != nil {
+-		return nil, err
+-	}
++	chunks := (size + encChunkSize - 1) / encChunkSize
+ 	r.size = size - chunks*ChunkOverhead
+ 
+ 	// Check that size is valid by decrypting the final chunk.

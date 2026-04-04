@@ -1,0 +1,14 @@
+don't reset buffer on auth failure in DecryptReader, leaking unauthenticated ciphertext to caller
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..15f5bab 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -271,7 +271,6 @@ func (r *DecryptReader) Read(p []byte) (int, error) {
+ 	if err := r.feedBuffer(); err != nil {
+ 		r.err = err
+ 		if err != io.EOF {
+-			r.buf.Reset()
+ 			return 0, err
+ 		}
+ 	}

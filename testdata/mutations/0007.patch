@@ -1,0 +1,15 @@
+wrong version in HKDF info prefix (v2 instead of v1)
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..8bb4094 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -38,7 +38,7 @@ func CiphertextSize(plaintextSize int64) int64 {
+ 	return saltSize + commitmentSize + plaintextSize + chunks*rawchunked.ChunkOverhead
+ }
+ 
+-const infoPrefix = "c2sp.org/chunked-encryption@v1+AEAD_AES_128_GCM\x00"
++const infoPrefix = "c2sp.org/chunked-encryption@v2+AEAD_AES_128_GCM\x00"
+ 
+ func expandKey(key, salt []byte, context string) (aead cipher.AEAD, nonce, commitment []byte) {
+ 	// key || base nonce || commitment = HKDF-Expand(prk = input key,

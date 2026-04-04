@@ -1,0 +1,15 @@
+DecryptReaderAt.ReadAt processes only one chunk instead of looping, returning short reads for cross-chunk requests
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..d7c214e 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -357,7 +357,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 	}
+ 	var cacheUpdate *cachedChunk
+ 	chunk := make([]byte, encChunkSize)
+-	for len(p) > 0 && off < r.size {
++	if len(p) > 0 && off < r.size {
+ 		chunkIndex := off / ChunkSize
+ 		chunkOff := chunkIndex * encChunkSize
+ 		chunkSize := min(encChunkSize, r.size-chunkIndex*ChunkSize+ChunkOverhead)

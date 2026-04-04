@@ -1,0 +1,20 @@
+use big-endian addition instead of XOR to combine base nonce with counter
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..acc852a 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -94,7 +94,12 @@ func aeadNonce(nonceBuf, baseNonce *[maxNonceSize]byte, counter *[nonceCounterSi
+ 	nonce := nonceBuf[:a.NonceSize()]
+ 	copy(nonce, baseNonce[:])
+ 	counterSpace := nonce[len(nonce)-nonceCounterSize:]
+-	subtle.XORBytes(counterSpace, counterSpace, counter[:])
++	var carry byte
++	for i := len(counterSpace) - 1; i >= 0; i-- {
++		sum := uint16(counterSpace[i]) + uint16(counter[i]) + uint16(carry)
++		counterSpace[i] = byte(sum)
++		carry = byte(sum >> 8)
++	}
+ 	return nonce
+ }
+ 

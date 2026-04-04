@@ -1,0 +1,14 @@
+don't increment counter after decrypting a chunk in DecryptReader
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..c70d572 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -295,7 +295,6 @@ func (r *DecryptReader) feedBuffer() error {
+ 
+ 	ciphertext := r.buf.Bytes()
+ 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
+-	incNonce(&r.counter)
+ 	if _, err := r.a.Open(ciphertext[:0], nonce, ciphertext, nil); err != nil {
+ 		return err
+ 	}

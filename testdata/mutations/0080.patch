@@ -1,0 +1,15 @@
+pass nonce as AAD when validating final chunk in DecryptReaderAt constructor
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..87958e1 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -339,7 +339,7 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
+ 	}
+ 	var nonceBuf [maxNonceSize]byte
+ 	nonce := aeadNonce(&nonceBuf, &r.baseNonce, nonceForChunk(finalChunkIndex), r.a)
+-	plaintext, err := aead.Open(finalChunk[:0], nonce[:], finalChunk, nil)
++	plaintext, err := aead.Open(finalChunk[:0], nonce[:], finalChunk, nonce[:])
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to decrypt and authenticate final chunk: %w", err)
+ 	}

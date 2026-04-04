@@ -1,0 +1,15 @@
+pass nonce as AAD to AEAD.Seal instead of nil (spec requires empty AAD)
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..70fad6e 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -164,7 +164,7 @@ func (w *EncryptWriter) flushChunk() error {
+ 	w.buf.Grow(ChunkOverhead)
+ 	nonce := aeadNonce(&w.nonceBuf, &w.baseNonce, &w.counter, w.a)
+ 	incNonce(&w.counter)
+-	ciphertext := w.a.Seal(w.buf.Bytes()[:0], nonce, w.buf.Bytes(), nil)
++	ciphertext := w.a.Seal(w.buf.Bytes()[:0], nonce, w.buf.Bytes(), nonce)
+ 	_, err := w.dst.Write(ciphertext)
+ 	w.buf.Reset()
+ 	return err

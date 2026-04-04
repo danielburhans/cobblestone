@@ -1,0 +1,17 @@
+skip counter overflow check in EncryptWriter.Write after flushing chunk
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..07e3636 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -136,10 +136,6 @@ func (w *EncryptWriter) Write(p []byte) (n int, err error) {
+ 				w.err = err
+ 				return 0, err
+ 			}
+-			if err := checkCounter(&w.counter); err != nil {
+-				w.err = err
+-				return 0, err
+-			}
+ 		}
+ 	}
+ 	return total, nil

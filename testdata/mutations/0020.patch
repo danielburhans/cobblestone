@@ -1,0 +1,15 @@
+wrong max chunk count: 2^32 instead of 2^38
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..de1303e 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -21,7 +21,7 @@
+ const minNonceSize = 12
+ const maxNonceSize = 32
+ const nonceCounterSize = (38 + 8 - 1) / 8
+-const maxChunks = 1 << 38
++const maxChunks = 1 << 32
+ 
+ func EncryptedChunkCount(encryptedSize int64) (int64, error) {
+ 	chunks := (encryptedSize + encChunkSize - 1) / encChunkSize

@@ -1,0 +1,15 @@
+change >= to > in counter overflow check, allowing counter value 0x40 (off-by-one)
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..dcc2c4b 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -66,7 +66,7 @@ func checkAEAD(a cipher.AEAD, baseNonce []byte) error {
+ var errCounterOverflow = errors.New("chunked: chunk counter overflow")
+ 
+ func checkCounter(counter *[nonceCounterSize]byte) error {
+-	if counter[0] >= 0b0100_0000 {
++	if counter[0] > 0b0100_0000 {
+ 		return errCounterOverflow
+ 	}
+ 	return nil

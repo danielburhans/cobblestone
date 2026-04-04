@@ -1,0 +1,15 @@
+use cached chunk without checking offset matches, returning wrong chunk's plaintext
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 4ea7e69..4792a08 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -364,7 +364,7 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
+ 
+ 		cached := r.cache.Load()
+ 		var plaintext []byte
+-		if cached != nil && cached.off == chunkOff {
++		if cached != nil {
+ 			plaintext = cached.data
+ 			cacheUpdate = nil
+ 		} else {

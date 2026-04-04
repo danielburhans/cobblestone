@@ -1,0 +1,13 @@
+pass full ciphertext size instead of raw size to NewDecryptReaderAt, miscounting chunks
+
+diff --git a/chunked.go b/chunked.go
+index 9252659..7273bf2 100644
+--- a/chunked.go
++++ b/chunked.go
+@@ -157,5 +157,5 @@ func NewDecryptReaderAt(key []byte, context string, src io.ReaderAt, size int64)
+ 		return nil, fmt.Errorf("invalid commitment")
+ 	}
+ 	rawReaderAt := io.NewSectionReader(src, saltSize+commitmentSize, size-saltSize-commitmentSize)
+-	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size-saltSize-commitmentSize)
++	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size)
+ }

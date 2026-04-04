@@ -25,8 +25,8 @@ type Vector struct {
 	AEAD          string `json:"aead"`
 	Expect        string `json:"expect"`
 	Key           string `json:"key"`
-	AEADKey       string `json:"aead_key"`
-	BaseNonce     string `json:"base_nonce"`
+	AEADKey       string `json:"aead_key,omitempty"`
+	BaseNonce     string `json:"base_nonce,omitempty"`
 	Context       string `json:"context"`
 	Ciphertext    []byte `json:"ciphertext"`
 	Compressed    bool   `json:"compressed,omitempty"`

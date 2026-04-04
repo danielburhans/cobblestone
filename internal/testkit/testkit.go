@@ -244,6 +244,16 @@ func (v *TestVector) ExpectFailure() {
 	v.payload.Reset()
 }
 
+// ExpectHeaderFailure marks the vector as expecting a failure during header
+// processing (e.g. wrong commitment). It clears the derived key material so
+// that aead_key and base_nonce are omitted from the JSON, signaling that
+// raw-level tests should be skipped.
+func (v *TestVector) ExpectHeaderFailure() {
+	v.ExpectFailure()
+	v.aeadKey = nil
+	v.baseNonce = nil
+}
+
 func (v *TestVector) ExpectPartialPayload(goodBytes int) {
 	v.expect = "failure"
 	payload := v.payload.Bytes()

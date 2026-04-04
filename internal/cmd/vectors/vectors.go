@@ -3,11 +3,24 @@ package main
 import "filippo.io/chunked/internal/testkit"
 
 func generateVectors(vectors *[]Vector) {
-	// === AES-128-GCM ===
+	for _, tc := range []struct {
+		prefix   string
+		aeadType testkit.AEAD
+	}{
+		{"aes128gcm", testkit.AES128GCM},
+		{"aes256gcm", testkit.AES256GCM},
+		{"chacha20poly1305", testkit.ChaCha20Poly1305},
+	} {
+		generateAEADVectors(vectors, tc.prefix, tc.aeadType)
+	}
+}
+
+func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD) {
+	// === Success vectors ===
 
 	{
-		name := "aes128gcm_empty_payload"
-		v := testkit.NewTestVector(name, testkit.AES128GCM)
+		name := prefix + "_empty_payload"
+		v := testkit.NewTestVector(name, aeadType)
 		v.Comment("empty message")
 		v.ExpandKey()
 		v.Chunk(0)
@@ -15,51 +28,361 @@ func generateVectors(vectors *[]Vector) {
 	}
 
 	{
-		name := "aes128gcm_short_payload"
-		v := testkit.NewTestVector(name, testkit.AES128GCM)
+		name := prefix + "_short_payload"
+		v := testkit.NewTestVector(name, aeadType)
 		v.Comment("short message, single chunk")
 		v.ExpandKey()
 		v.ChunkWithPlaintext([]byte("chunked"))
 		addVector(vectors, name, v)
 	}
 
-	// === AES-256-GCM ===
+	{
+		name := prefix + "_two_chunks"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("full chunk followed by short chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		addVector(vectors, name, v)
+	}
 
 	{
-		name := "aes256gcm_empty_payload"
-		v := testkit.NewTestVector(name, testkit.AES256GCM)
-		v.Comment("empty message")
+		name := prefix + "_two_chunks_full"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("two full chunks followed by empty terminating chunk")
 		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(testkit.ChunkSize)
 		v.Chunk(0)
 		addVector(vectors, name, v)
 	}
 
 	{
-		name := "aes256gcm_short_payload"
-		v := testkit.NewTestVector(name, testkit.AES256GCM)
-		v.Comment("short message, single chunk")
+		name := prefix + "_three_chunks"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("two full chunks followed by short chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_last_chunk_empty"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("full chunk followed by empty terminating chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(0)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_257_chunks"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("256 full chunks plus short chunk, tests counter rollover past 0xFF")
+		v.ExpandKey()
+		for i := 0; i < 256; i++ {
+			v.Chunk(testkit.ChunkSize)
+		}
+		v.Chunk(1)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_context"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("short message with non-empty context string")
+		v.Context("test context")
 		v.ExpandKey()
 		v.ChunkWithPlaintext([]byte("chunked"))
 		addVector(vectors, name, v)
 	}
 
-	// === ChaCha20-Poly1305 ===
+	{
+		name := prefix + "_context_with_null"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("short message with context containing a null byte")
+		v.Context("test\x00context")
+		v.ExpandKey()
+		v.ChunkWithPlaintext([]byte("chunked"))
+		addVector(vectors, name, v)
+	}
+
+	// === Failure vectors ===
 
 	{
-		name := "chacha20poly1305_empty_payload"
-		v := testkit.NewTestVector(name, testkit.ChaCha20Poly1305)
-		v.Comment("empty message")
+		name := prefix + "_bad_tag"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("single chunk with flipped ciphertext bit")
 		v.ExpandKey()
-		v.Chunk(0)
+		v.Chunk(1)
+		v.FlipByte(1, 0x01)
+		v.ExpectFailure()
 		addVector(vectors, name, v)
 	}
 
 	{
-		name := "chacha20poly1305_short_payload"
-		v := testkit.NewTestVector(name, testkit.ChaCha20Poly1305)
-		v.Comment("short message, single chunk")
+		name := prefix + "_bad_tag_second_chunk"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("full chunk followed by corrupted short chunk")
 		v.ExpandKey()
-		v.ChunkWithPlaintext([]byte("age"))
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		v.FlipByte(1, 0x01)
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_bad_tag_second_chunk_full"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("two full chunks with empty terminator, second chunk corrupted")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(0)
+		// Flip byte in second chunk (skip past the 16-byte empty terminator).
+		v.FlipByte(testkit.ChunkOverhead+1, 0x01)
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_bad_tag_empty_final_chunk"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("full chunk followed by empty terminating chunk with corrupted tag")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(0)
+		v.FlipByte(1, 0x01)
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_bad_tag_first_chunk"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("corrupted first chunk followed by valid short chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		// Flip byte in first chunk (skip past the 17-byte second chunk).
+		v.FlipByte(1+testkit.ChunkOverhead+1, 0x01)
+		v.ExpectFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_missing_tag"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("single chunk truncated to remove authentication tag")
+		v.ExpandKey()
+		v.Chunk(1)
+		v.Truncate(testkit.ChunkOverhead)
+		v.ExpectFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_short_chunk"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("payload shorter than one authentication tag")
+		v.ExpandKey()
+		v.AppendBytes(v.Rand(12))
+		v.ExpectFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_trailing_garbage_long"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid chunk followed by 20 trailing bytes")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.AppendBytes(v.Rand(20))
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_trailing_garbage_short"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid chunk followed by 12 trailing bytes")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.AppendBytes(v.Rand(12))
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_no_chunks"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("header only, no encrypted chunks")
+		v.ExpandKey()
+		v.ExpectFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_wrong_commitment"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid ciphertext with wrong commitment")
+		v.ExpandKey()
+		v.Chunk(1)
+		// Flip a bit in the commitment (bytes 24..56 of the header).
+		v.Buf.Bytes()[testkit.SaltSize] ^= 0x01
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_wrong_key"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid ciphertext decrypted with wrong key")
+		v.ExpandKey()
+		v.Chunk(1)
+		// Change the key after building: the ciphertext was encrypted with
+		// the original key, but the vector records this different key.
+		wrongKey := make([]byte, aeadType.KeySize)
+		copy(wrongKey, "ORANGE SUBMARINE ORANGE SUBMARIN")
+		v.Key(wrongKey)
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_wrong_context"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid ciphertext decrypted with wrong context")
+		v.ExpandKey()
+		v.Chunk(1)
+		// Change the context after building.
+		v.Context("wrong context")
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_wrong_salt"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid ciphertext with corrupted salt")
+		v.ExpandKey()
+		v.Chunk(1)
+		// Flip a bit in the salt (first 24 bytes of the header).
+		v.Buf.Bytes()[0] ^= 0x01
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_empty_message"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("zero-length ciphertext, too short for header")
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_short_header_no_commitment"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("only salt, no commitment")
+		v.AppendBytes(v.Rand(testkit.SaltSize))
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_short_header_partial_commitment"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("salt and partial commitment (40 of 56 header bytes)")
+		v.AppendBytes(v.Rand(40))
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_short_header_no_salt"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("too short to contain even the salt")
+		v.AppendBytes(v.Rand(10))
+		v.ExpectHeaderFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_truncated_at_chunk_boundary"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("full chunk without terminating empty chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		// A plaintext of exactly ChunkSize requires a trailing empty chunk.
+		// Omitting it leaves an invalid encrypted size: N full encrypted
+		// chunks where N+1 are expected.
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_truncated_mid_chunk"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("full chunk followed by second chunk truncated mid-body")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(testkit.ChunkSize)
+		v.Truncate(testkit.ChunkSize / 2)
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_swapped_chunks"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("two full chunks plus short final chunk, chunks 0 and 1 swapped")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		// Swap encrypted chunks 0 and 1 in the ciphertext buffer.
+		ct := v.Buf.Bytes()
+		encChunkSize := testkit.ChunkSize + testkit.ChunkOverhead
+		off := testkit.HeaderSize
+		tmp := make([]byte, encChunkSize)
+		copy(tmp, ct[off:off+encChunkSize])
+		copy(ct[off:off+encChunkSize], ct[off+encChunkSize:off+2*encChunkSize])
+		copy(ct[off+encChunkSize:off+2*encChunkSize], tmp)
+		v.ExpectFailure()
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_duplicated_chunk"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("chunk 0 duplicated in place of chunk 1, followed by short final chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		// Overwrite chunk 1 with a copy of chunk 0.
+		ct := v.Buf.Bytes()
+		encChunkSize := testkit.ChunkSize + testkit.ChunkOverhead
+		off := testkit.HeaderSize
+		copy(ct[off+encChunkSize:off+2*encChunkSize], ct[off:off+encChunkSize])
+		v.ExpectPartialPayload(testkit.ChunkSize)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_extension_after_final"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("valid full chunk and short final chunk followed by extra encrypted chunk")
+		v.ExpandKey()
+		v.Chunk(testkit.ChunkSize)
+		v.Chunk(1)
+		v.Chunk(1) // extra chunk that must be rejected
+		v.ExpectPartialPayload(testkit.ChunkSize)
 		addVector(vectors, name, v)
 	}
 }

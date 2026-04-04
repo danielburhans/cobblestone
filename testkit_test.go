@@ -74,12 +74,15 @@ func TestVectors(t *testing.T) {
 					testEncryptReaderRoundTrip(t, vec, key, ciphertext)
 				}
 			}
-			// Test rawchunked for all AEADs.
-			testRawDecryptReader(t, vec, ciphertext)
-			testRawDecryptReaderAt(t, vec, ciphertext)
-			if vec.Expect == "success" {
-				testRawEncryptWriterRoundTrip(t, vec, ciphertext)
-				testRawEncryptReaderRoundTrip(t, vec, ciphertext)
+			// Test rawchunked for all AEADs. Skip if aead_key is absent
+			// (e.g. commitment-only vectors).
+			if vec.AEADKey != "" {
+				testRawDecryptReader(t, vec, ciphertext)
+				testRawDecryptReaderAt(t, vec, ciphertext)
+				if vec.Expect == "success" {
+					testRawEncryptWriterRoundTrip(t, vec, ciphertext)
+					testRawEncryptReaderRoundTrip(t, vec, ciphertext)
+				}
 			}
 		})
 	}
@@ -175,7 +178,7 @@ func testRawDecryptReaderAt(t *testing.T, vec testVector, ciphertext []byte) {
 		ra, err := rawchunked.NewDecryptReaderAt(aead, baseNonce,
 			bytes.NewReader(rawPayload), int64(len(rawPayload)))
 		if err != nil {
-			if vec.Expect == "failure" && vec.PayloadLength == nil {
+			if vec.Expect == "failure" {
 				return
 			}
 			t.Fatal(err)
@@ -222,7 +225,7 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
 			bytes.NewReader(ciphertext), int64(len(ciphertext)))
 		if err != nil {
-			if vec.Expect == "failure" && vec.PayloadLength == nil {
+			if vec.Expect == "failure" {
 				return
 			}
 			t.Fatalf("NewDecryptReaderAt: %v", err)

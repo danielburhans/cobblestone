@@ -1,12 +1,12 @@
 don't increment counter after encrypting a chunk in EncryptReader (all chunks use same nonce)
 
 diff --git a/rawchunked/raw.go b/rawchunked/raw.go
-index 4ea7e69..179f76e 100644
+index 03fac50..9a3178d 100644
 --- a/rawchunked/raw.go
 +++ b/rawchunked/raw.go
 @@ -231,7 +231,6 @@ func (r *EncryptReader) feedBuffer() error {
- 	plaintext := r.buf.Bytes()
  	r.buf.Grow(ChunkOverhead)
+ 	plaintext := r.buf.Bytes()
  	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
 -	incNonce(&r.counter)
  	r.a.Seal(plaintext[:0], nonce, plaintext, nil)

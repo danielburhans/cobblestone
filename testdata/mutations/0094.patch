@@ -1,0 +1,19 @@
+EncryptReader.feedBuffer: Grow() after Seal(), no capacity for overhead during encrypt
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 03fac50..05f71a4 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -228,11 +228,11 @@ func (r *EncryptReader) feedBuffer() error {
+ 	// After Grow, we know r.buf.Bytes() has enough capacity for the
+ 	// overhead. We encrypt in place and then do a Write to include the
+ 	// overhead in the buffer.
+-	r.buf.Grow(ChunkOverhead)
+ 	plaintext := r.buf.Bytes()
+ 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
+ 	incNonce(&r.counter)
+ 	r.a.Seal(plaintext[:0], nonce, plaintext, nil)
++	r.buf.Grow(ChunkOverhead)
+ 	r.buf.Write(plaintext[len(plaintext) : len(plaintext)+ChunkOverhead])
+ 
+ 	return err

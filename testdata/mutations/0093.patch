@@ -1,0 +1,16 @@
+EncryptReader.feedBuffer: Bytes() before Grow(), Grow may invalidate the slice
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 03fac50..416ab4d 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -228,8 +228,8 @@ func (r *EncryptReader) feedBuffer() error {
+ 	// After Grow, we know r.buf.Bytes() has enough capacity for the
+ 	// overhead. We encrypt in place and then do a Write to include the
+ 	// overhead in the buffer.
+-	r.buf.Grow(ChunkOverhead)
+ 	plaintext := r.buf.Bytes()
++	r.buf.Grow(ChunkOverhead)
+ 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
+ 	incNonce(&r.counter)
+ 	r.a.Seal(plaintext[:0], nonce, plaintext, nil)

@@ -1,7 +1,7 @@
 skip key size validation in NewDecryptReader, accepting arbitrary-length keys
 
 diff --git a/chunked.go b/chunked.go
-index 9252659..ae9d882 100644
+index f8fdf05..d6c2ef9 100644
 --- a/chunked.go
 +++ b/chunked.go
 @@ -112,9 +112,6 @@ func NewEncryptReader(key []byte, context string, src io.Reader) (io.Reader, err
@@ -13,4 +13,4 @@ index 9252659..ae9d882 100644
 -	}
  	salt := make([]byte, saltSize)
  	if _, err := io.ReadFull(src, salt); err != nil {
- 		return nil, err
+ 		if err == io.EOF {

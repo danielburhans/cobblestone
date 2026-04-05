@@ -228,8 +228,8 @@ func (r *EncryptReader) feedBuffer() error {
 	// After Grow, we know r.buf.Bytes() has enough capacity for the
 	// overhead. We encrypt in place and then do a Write to include the
 	// overhead in the buffer.
-	plaintext := r.buf.Bytes()
 	r.buf.Grow(ChunkOverhead)
+	plaintext := r.buf.Bytes()
 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
 	incNonce(&r.counter)
 	r.a.Seal(plaintext[:0], nonce, plaintext, nil)
@@ -334,7 +334,11 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
 	finalChunkOff := finalChunkIndex * encChunkSize
 	finalChunkSize := size - finalChunkOff
 	finalChunk := make([]byte, finalChunkSize)
-	if _, err := src.ReadAt(finalChunk, finalChunkOff); err != nil {
+	if nn, err := src.ReadAt(finalChunk, finalChunkOff); err == io.EOF && int64(nn) == finalChunkSize {
+		// ReadAt may return (n, io.EOF) at the end of the input.
+	} else if err == io.EOF {
+		return nil, fmt.Errorf("failed to read final chunk: %w", io.ErrUnexpectedEOF)
+	} else if err != nil {
 		return nil, fmt.Errorf("failed to read final chunk: %w", err)
 	}
 	var nonceBuf [maxNonceSize]byte

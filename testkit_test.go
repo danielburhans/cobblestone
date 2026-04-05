@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"testing"
+	"testing/iotest"
 
 	"filippo.io/chunked"
 	"filippo.io/chunked/rawchunked"
@@ -70,8 +71,13 @@ func TestVectors(t *testing.T) {
 				if vec.Expect == "success" {
 					testEncryptWriterRoundTrip(t, vec, key, ciphertext)
 					testEncryptReaderRoundTrip(t, vec, key, ciphertext)
+					testDecryptReaderAtEOF(t, vec, key, ciphertext)
 					testDecryptReaderSrcError(t, vec, key, ciphertext)
 					testEncryptReaderSrcError(t, vec, key, ciphertext)
+					testDecryptReaderVariants(t, vec, key, ciphertext)
+					testEncryptReaderVariants(t, vec, key, ciphertext)
+					testDecryptReaderIotest(t, vec, key, ciphertext)
+					testDecryptReaderAtIotest(t, vec, key, ciphertext)
 				}
 			}
 			// Test rawchunked for all AEADs. Skip if aead_key is absent
@@ -82,8 +88,14 @@ func TestVectors(t *testing.T) {
 				if vec.Expect == "success" {
 					testRawEncryptWriterRoundTrip(t, vec, ciphertext)
 					testRawEncryptReaderRoundTrip(t, vec, ciphertext)
+					testRawDecryptReaderAtEOF(t, vec, ciphertext)
 					testRawDecryptReaderSrcError(t, vec, ciphertext)
 					testRawEncryptReaderSrcError(t, vec, ciphertext)
+					testRawDecryptReaderVariants(t, vec, ciphertext)
+					testRawEncryptReaderVariants(t, vec, ciphertext)
+					testRawDecryptReaderIotest(t, vec, ciphertext)
+					testRawDecryptReaderAtIotest(t, vec, ciphertext)
+					testRawEncryptReaderIotest(t, vec, ciphertext)
 				}
 			}
 
@@ -144,6 +156,9 @@ func testRawDecryptReader(t *testing.T, vec testVector, ciphertext []byte) {
 		baseNonce := fromHex(t, vec.BaseNonce)
 
 		r, err := rawchunked.NewDecryptReader(newAEAD(t, vec), baseNonce, bytes.NewReader(rawPayload))
+		if err == io.EOF {
+			t.Fatal("NewDecryptReader returned bare io.EOF")
+		}
 		if err != nil {
 			if vec.Expect == "failure" && vec.PayloadLength == nil {
 				return
@@ -166,6 +181,9 @@ func testRawDecryptReaderAt(t *testing.T, vec testVector, ciphertext []byte) {
 
 		ra, err := rawchunked.NewDecryptReaderAt(newAEAD(t, vec), baseNonce,
 			bytes.NewReader(rawPayload), int64(len(rawPayload)))
+		if err == io.EOF {
+			t.Fatal("NewDecryptReaderAt returned bare io.EOF")
+		}
 		if err != nil {
 			if vec.Expect == "failure" {
 				return
@@ -202,6 +220,9 @@ func testDecryptReader(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("DecryptReader", func(t *testing.T) {
 		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		if err == io.EOF {
+			t.Fatal("NewDecryptReader returned bare io.EOF")
+		}
 		if err != nil {
 			if vec.Expect == "failure" && vec.PayloadLength == nil {
 				return
@@ -221,6 +242,9 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Run("DecryptReaderAt", func(t *testing.T) {
 		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
 			bytes.NewReader(ciphertext), int64(len(ciphertext)))
+		if err == io.EOF {
+			t.Fatal("NewDecryptReaderAt returned bare io.EOF")
+		}
 		if err != nil {
 			if vec.Expect == "failure" {
 				return
@@ -250,6 +274,81 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 				t.Fatalf("expected EOF after plaintext, got %d extra bytes and error: %v", n, err)
 			}
 		}
+	})
+}
+
+func testRawDecryptReaderAtEOF(t *testing.T, vec testVector, ciphertext []byte) {
+	t.Helper()
+	t.Run("RawDecryptReaderAtEOF", func(t *testing.T) {
+		rawPayload := ciphertext[saltSize+commitmentSize:]
+		baseNonce := fromHex(t, vec.BaseNonce)
+
+		src := &eofReaderAt{bytes.NewReader(rawPayload), int64(len(rawPayload))}
+		ra, err := rawchunked.NewDecryptReaderAt(newAEAD(t, vec), baseNonce,
+			src, int64(len(rawPayload)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ptSize, err := rawchunked.PlaintextSize(int64(len(rawPayload)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Read a byte to evict the final chunk from the cache, forcing
+		// a re-read from src that may return (n, io.EOF).
+		if ptSize > 0 {
+			ra.ReadAt(make([]byte, 1), 0)
+		}
+
+		plaintext := make([]byte, ptSize)
+		n, err := ra.ReadAt(plaintext, 0)
+		if err == io.EOF {
+			err = nil
+		}
+		if err != nil {
+			t.Fatalf("expected success, got error: %v", err)
+		}
+		if n != int(*vec.PayloadLength) {
+			t.Fatalf("plaintext length %d, want %d", n, *vec.PayloadLength)
+		}
+		checkPayloadHash(t, vec, plaintext)
+	})
+}
+
+func testDecryptReaderAtEOF(t *testing.T, vec testVector, key, ciphertext []byte) {
+	t.Helper()
+	t.Run("DecryptReaderAtEOF", func(t *testing.T) {
+		src := &eofReaderAt{bytes.NewReader(ciphertext), int64(len(ciphertext))}
+		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
+			src, int64(len(ciphertext)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ptSize, err := chunked.PlaintextSize(int64(len(ciphertext)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Read a byte to evict the final chunk from the cache, forcing
+		// a re-read from src that may return (n, io.EOF).
+		if ptSize > 0 {
+			ra.ReadAt(make([]byte, 1), 0)
+		}
+
+		plaintext := make([]byte, ptSize)
+		n, err := ra.ReadAt(plaintext, 0)
+		if err == io.EOF {
+			err = nil
+		}
+		if err != nil {
+			t.Fatalf("expected success, got error: %v", err)
+		}
+		if n != int(*vec.PayloadLength) {
+			t.Fatalf("plaintext length %d, want %d", n, *vec.PayloadLength)
+		}
+		checkPayloadHash(t, vec, plaintext)
 	})
 }
 
@@ -515,6 +614,280 @@ func testRawEncryptReaderSrcError(t *testing.T, vec testVector, ciphertext []byt
 	})
 }
 
+func testDecryptReaderVariants(t *testing.T, vec testVector, key, ciphertext []byte) {
+	t.Helper()
+	for _, v := range readerVariants {
+		t.Run("DecryptReader"+v.name, func(t *testing.T) {
+			if v.short && testing.Short() {
+				t.Skip()
+			}
+			r, err := chunked.NewDecryptReader(key, vec.Context, v.wrap(bytes.NewReader(ciphertext)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			plaintext, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkResult(t, vec, plaintext, err)
+		})
+	}
+}
+
+func testRawDecryptReaderVariants(t *testing.T, vec testVector, ciphertext []byte) {
+	t.Helper()
+	for _, v := range readerVariants {
+		t.Run("RawDecryptReader"+v.name, func(t *testing.T) {
+			if v.short && testing.Short() {
+				t.Skip()
+			}
+			rawPayload := ciphertext[saltSize+commitmentSize:]
+			baseNonce := fromHex(t, vec.BaseNonce)
+			r, err := rawchunked.NewDecryptReader(newAEAD(t, vec), baseNonce,
+				v.wrap(bytes.NewReader(rawPayload)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			plaintext, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkResult(t, vec, plaintext, err)
+		})
+	}
+}
+
+func testEncryptReaderVariants(t *testing.T, vec testVector, key, ciphertext []byte) {
+	t.Helper()
+	for _, v := range readerVariants {
+		t.Run("EncryptReader"+v.name, func(t *testing.T) {
+			if v.short && testing.Short() {
+				t.Skip()
+			}
+			r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+			if err != nil {
+				t.Fatal(err)
+			}
+			plaintext, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			er, err := chunked.NewEncryptReader(key, vec.Context, v.wrap(bytes.NewReader(plaintext)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			ct, err := io.ReadAll(er)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			r, err = chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ct))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, plaintext) {
+				t.Error("round-trip data mismatch")
+			}
+		})
+	}
+}
+
+func testRawEncryptReaderVariants(t *testing.T, vec testVector, ciphertext []byte) {
+	t.Helper()
+	for _, v := range readerVariants {
+		t.Run("RawEncryptReader"+v.name, func(t *testing.T) {
+			if v.short && testing.Short() {
+				t.Skip()
+			}
+			rawPayload := ciphertext[saltSize+commitmentSize:]
+			baseNonce := fromHex(t, vec.BaseNonce)
+			aead := newAEAD(t, vec)
+
+			r, err := rawchunked.NewDecryptReader(aead, baseNonce, bytes.NewReader(rawPayload))
+			if err != nil {
+				t.Fatal(err)
+			}
+			plaintext, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			er, err := rawchunked.NewEncryptReader(aead, baseNonce, v.wrap(bytes.NewReader(plaintext)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			ct, err := io.ReadAll(er)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			r, err = rawchunked.NewDecryptReader(aead, baseNonce, bytes.NewReader(ct))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := io.ReadAll(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, plaintext) {
+				t.Error("round-trip data mismatch")
+			}
+		})
+	}
+}
+
+func testDecryptReaderIotest(t *testing.T, vec testVector, key, ciphertext []byte) {
+	t.Helper()
+	t.Run("DecryptReaderIotest", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip()
+		}
+		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plaintext, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, err = chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := iotest.TestReader(r, plaintext); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func testDecryptReaderAtIotest(t *testing.T, vec testVector, key, ciphertext []byte) {
+	t.Helper()
+	t.Run("DecryptReaderAtIotest", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip()
+		}
+		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plaintext, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
+			bytes.NewReader(ciphertext), int64(len(ciphertext)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ptSize, err := chunked.PlaintextSize(int64(len(ciphertext)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sr := io.NewSectionReader(ra, 0, ptSize)
+		if err := iotest.TestReader(sr, plaintext); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func testRawDecryptReaderIotest(t *testing.T, vec testVector, ciphertext []byte) {
+	t.Helper()
+	t.Run("RawDecryptReaderIotest", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip()
+		}
+		rawPayload := ciphertext[saltSize+commitmentSize:]
+		baseNonce := fromHex(t, vec.BaseNonce)
+
+		r, err := rawchunked.NewDecryptReader(newAEAD(t, vec), baseNonce, bytes.NewReader(rawPayload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plaintext, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, err = rawchunked.NewDecryptReader(newAEAD(t, vec), baseNonce, bytes.NewReader(rawPayload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := iotest.TestReader(r, plaintext); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func testRawDecryptReaderAtIotest(t *testing.T, vec testVector, ciphertext []byte) {
+	t.Helper()
+	t.Run("RawDecryptReaderAtIotest", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip()
+		}
+		rawPayload := ciphertext[saltSize+commitmentSize:]
+		baseNonce := fromHex(t, vec.BaseNonce)
+
+		r, err := rawchunked.NewDecryptReader(newAEAD(t, vec), baseNonce, bytes.NewReader(rawPayload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plaintext, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ra, err := rawchunked.NewDecryptReaderAt(newAEAD(t, vec), baseNonce,
+			bytes.NewReader(rawPayload), int64(len(rawPayload)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ptSize, err := rawchunked.PlaintextSize(int64(len(rawPayload)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sr := io.NewSectionReader(ra, 0, ptSize)
+		if err := iotest.TestReader(sr, plaintext); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func testRawEncryptReaderIotest(t *testing.T, vec testVector, ciphertext []byte) {
+	t.Helper()
+	t.Run("RawEncryptReaderIotest", func(t *testing.T) {
+		if testing.Short() {
+			t.Skip()
+		}
+		rawPayload := ciphertext[saltSize+commitmentSize:]
+		baseNonce := fromHex(t, vec.BaseNonce)
+		aead := newAEAD(t, vec)
+
+		r, err := rawchunked.NewDecryptReader(aead, baseNonce, bytes.NewReader(rawPayload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plaintext, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		er, err := rawchunked.NewEncryptReader(aead, baseNonce, bytes.NewReader(plaintext))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := iotest.TestReader(er, rawPayload); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
 func checkResult(t *testing.T, vec testVector, plaintext []byte, err error) {
 	t.Helper()
 
@@ -582,6 +955,35 @@ func checkSrcError(t *testing.T, r io.Reader) {
 	if n, err := r.Read(make([]byte, 1)); n != 0 || err != errBrokenReader {
 		t.Fatalf("expected persistent errBrokenReader, got %d bytes and error: %v", n, err)
 	}
+}
+
+// eofReaderAt wraps an io.ReaderAt, adding io.EOF when the read reaches the
+// end of the data. This is valid per the io.ReaderAt contract, which says
+// "If the n = len(p) bytes returned by ReadAt are at the end of the input
+// source, ReadAt may return either err == EOF or err == nil."
+// bytes.Reader never returns (n, io.EOF) when n == len(p), so this wrapper
+// exercises the other valid behavior.
+type eofReaderAt struct {
+	r    io.ReaderAt
+	size int64
+}
+
+func (r *eofReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	n, err := r.r.ReadAt(p, off)
+	if err == nil && off+int64(n) >= r.size {
+		err = io.EOF
+	}
+	return n, err
+}
+
+var readerVariants = []struct {
+	name  string
+	wrap  func(io.Reader) io.Reader
+	short bool // skip with testing.Short()
+}{
+	{"OneByteReader", iotest.OneByteReader, true},
+	{"HalfReader", iotest.HalfReader, false},
+	{"DataErrReader", iotest.DataErrReader, false},
 }
 
 func checkErrorPersistence(t *testing.T, vec testVector, r io.Reader) {

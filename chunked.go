@@ -117,11 +117,17 @@ func NewDecryptReader(key []byte, context string, src io.Reader) (io.Reader, err
 	}
 	salt := make([]byte, saltSize)
 	if _, err := io.ReadFull(src, salt); err != nil {
+		if err == io.EOF {
+			err = io.ErrUnexpectedEOF
+		}
 		return nil, err
 	}
 	aead, nonce, expectedCommitment := expandKey(key, salt, context)
 	commitment := make([]byte, commitmentSize)
 	if _, err := io.ReadFull(src, commitment); err != nil {
+		if err == io.EOF {
+			err = io.ErrUnexpectedEOF
+		}
 		return nil, err
 	}
 	if !hmac.Equal(commitment, expectedCommitment) {

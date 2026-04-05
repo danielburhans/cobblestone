@@ -1,4 +1,4 @@
-SectionReader length uses full size instead of size minus header, exposing data beyond ciphertext
+SectionReader and raw layer use full size instead of size minus header
 
 diff --git a/chunked.go b/chunked.go
 index 9252659..7ff9fd8 100644
@@ -9,6 +9,7 @@ index 9252659..7ff9fd8 100644
  		return nil, fmt.Errorf("invalid commitment")
  	}
 -	rawReaderAt := io.NewSectionReader(src, saltSize+commitmentSize, size-saltSize-commitmentSize)
+-	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size-saltSize-commitmentSize)
 +	rawReaderAt := io.NewSectionReader(src, saltSize+commitmentSize, size)
- 	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size-saltSize-commitmentSize)
++	return rawchunked.NewDecryptReaderAt(aead, nonce, rawReaderAt, size)
  }

@@ -1,0 +1,22 @@
+DecryptReader.feedBuffer: Bytes() after Truncate(), Open receives truncated ciphertext missing tag
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 03fac50..7244066 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -293,13 +293,13 @@ func (r *DecryptReader) feedBuffer() error {
+ 		return err
+ 	}
+ 
+-	ciphertext := r.buf.Bytes()
+ 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
+ 	incNonce(&r.counter)
++	r.buf.Truncate(r.buf.Len() - ChunkOverhead)
++	ciphertext := r.buf.Bytes()
+ 	if _, err := r.a.Open(ciphertext[:0], nonce, ciphertext, nil); err != nil {
+ 		return err
+ 	}
+-	r.buf.Truncate(len(ciphertext) - ChunkOverhead)
+ 	return err
+ }
+ 

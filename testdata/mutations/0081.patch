@@ -1,11 +1,11 @@
 pass nonce as AAD to AEAD.Seal in EncryptReader instead of nil
 
 diff --git a/rawchunked/raw.go b/rawchunked/raw.go
-index 4ea7e69..1c09363 100644
+index 03fac50..f4bffc6 100644
 --- a/rawchunked/raw.go
 +++ b/rawchunked/raw.go
 @@ -232,7 +232,7 @@ func (r *EncryptReader) feedBuffer() error {
- 	r.buf.Grow(ChunkOverhead)
+ 	plaintext := r.buf.Bytes()
  	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
  	incNonce(&r.counter)
 -	r.a.Seal(plaintext[:0], nonce, plaintext, nil)

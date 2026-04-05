@@ -1,0 +1,20 @@
+DecryptReader.feedBuffer: Truncate() before Open(), truncates ciphertext before decrypting
+
+diff --git a/rawchunked/raw.go b/rawchunked/raw.go
+index 03fac50..df4ecef 100644
+--- a/rawchunked/raw.go
++++ b/rawchunked/raw.go
+@@ -294,12 +294,12 @@ func (r *DecryptReader) feedBuffer() error {
+ 	}
+ 
+ 	ciphertext := r.buf.Bytes()
++	r.buf.Truncate(len(ciphertext) - ChunkOverhead)
+ 	nonce := aeadNonce(&r.nonceBuf, &r.baseNonce, &r.counter, r.a)
+ 	incNonce(&r.counter)
+ 	if _, err := r.a.Open(ciphertext[:0], nonce, ciphertext, nil); err != nil {
+ 		return err
+ 	}
+-	r.buf.Truncate(len(ciphertext) - ChunkOverhead)
+ 	return err
+ }
+ 

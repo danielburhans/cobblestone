@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"testing"
@@ -19,107 +20,126 @@ import (
 )
 
 type testVector struct {
-	Name          string `json:"name"`
-	Comment       string `json:"comment"`
-	AEAD          string `json:"aead"`
-	Expect        string `json:"expect"`
-	Key           string `json:"key"`
-	AEADKey       string `json:"aead_key"`
-	BaseNonce     string `json:"base_nonce"`
-	Context       string `json:"context"`
-	Ciphertext    []byte `json:"ciphertext"`
-	Compressed    bool   `json:"compressed"`
-	PayloadSHA512 string `json:"payload_sha512"`
-	PayloadLength *int   `json:"payload_length"`
+	TcID      int      `json:"tcId"`
+	Comment   string   `json:"comment"`
+	Key       string   `json:"key"`
+	Ctx       string   `json:"ctx"`
+	Ct        string   `json:"ct"`
+	AEADKey   string   `json:"aeadKey"`
+	BaseNonce string   `json:"baseNonce"`
+	MsgLength *int     `json:"msgLength"`
+	MsgSha512 string   `json:"msgSha512"`
+	Result    string   `json:"result"`
+	Flags     []string `json:"flags"`
+
+	// AEAD is copied from the test group, and Context is the decoded Ctx.
+	AEAD    string `json:"-"`
+	Context string `json:"-"`
 }
 
 type testVectorFile struct {
-	Vectors []testVector `json:"vectors"`
+	NumberOfTests int `json:"numberOfTests"`
+	TestGroups    []struct {
+		AEAD  string       `json:"aead"`
+		Tests []testVector `json:"tests"`
+	} `json:"testGroups"`
 }
 
 func TestVectors(t *testing.T) {
-	data, err := os.ReadFile("testdata/vectors.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var vf testVectorFile
-	if err := json.Unmarshal(data, &vf); err != nil {
-		t.Fatal(err)
-	}
+	for _, file := range []string{"testdata/vectors_aes_128_gcm.json", "testdata/vectors_aes_256_gcm.json"} {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var vf testVectorFile
+		if err := json.Unmarshal(data, &vf); err != nil {
+			t.Fatal(err)
+		}
 
-	for _, vec := range vf.Vectors {
-		t.Run(vec.Name, func(t *testing.T) {
-			if vec.Comment != "" {
-				t.Log(vec.Comment)
+		count := 0
+		for _, group := range vf.TestGroups {
+			for _, vec := range group.Tests {
+				count++
+				vec.AEAD = group.AEAD
+				runVector(t, vec)
 			}
-
-			key := fromHex(t, vec.Key)
-
-			ciphertext := vec.Ciphertext
-			if vec.Compressed {
-				ciphertext, err = zlibDecompress(ciphertext)
-				if err != nil {
-					t.Fatal("decompress:", err)
-				}
-			}
-
-			if vec.AEAD == "AEAD_AES_128_GCM" {
-				// Test the high-level cobblestone package.
-				testDecryptReader(t, vec, key, ciphertext)
-				testDecryptReaderAt(t, vec, key, ciphertext)
-				if vec.Expect == "success" {
-					testEncryptWriterRoundTrip(t, vec, key, ciphertext)
-					testEncryptReaderRoundTrip(t, vec, key, ciphertext)
-					testDecryptReaderAtEOF(t, vec, key, ciphertext)
-					testDecryptReaderSrcError(t, vec, key, ciphertext)
-					testEncryptReaderSrcError(t, vec, key, ciphertext)
-					testDecryptReaderVariants(t, vec, key, ciphertext)
-					testEncryptReaderVariants(t, vec, key, ciphertext)
-					testDecryptReaderIotest(t, vec, key, ciphertext)
-					testDecryptReaderAtIotest(t, vec, key, ciphertext)
-				}
-			}
-			// Test rawchunked for all AEADs. Skip if aead_key is absent
-			// (e.g. commitment-only vectors).
-			if vec.AEADKey != "" {
-				testRawDecryptReader(t, vec, ciphertext)
-				testRawDecryptReaderAt(t, vec, ciphertext)
-				if vec.Expect == "success" {
-					testRawEncryptWriterRoundTrip(t, vec, ciphertext)
-					testRawEncryptReaderRoundTrip(t, vec, ciphertext)
-					testRawDecryptReaderAtEOF(t, vec, ciphertext)
-					testRawDecryptReaderSrcError(t, vec, ciphertext)
-					testRawEncryptReaderSrcError(t, vec, ciphertext)
-					testRawDecryptReaderVariants(t, vec, ciphertext)
-					testRawEncryptReaderVariants(t, vec, ciphertext)
-					testRawDecryptReaderIotest(t, vec, ciphertext)
-					testRawDecryptReaderAtIotest(t, vec, ciphertext)
-					testRawEncryptReaderIotest(t, vec, ciphertext)
-				}
-			}
-
-			if vec.Expect == "success" {
-				got, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if got != int64(*vec.PayloadLength) {
-					t.Fatalf("plaintext size: got %d, want %d", got, *vec.PayloadLength)
-				}
-
-				got, err = rawchunked.PlaintextSize(int64(len(ciphertext) - saltSize - commitmentSize))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if got != int64(*vec.PayloadLength) {
-					t.Fatalf("raw plaintext size: got %d, want %d", got, *vec.PayloadLength)
-				}
-			}
-		})
+		}
+		if count != vf.NumberOfTests {
+			t.Errorf("%s: numberOfTests is %d, found %d tests", file, vf.NumberOfTests, count)
+		}
 	}
 }
 
-// newAEAD constructs the cipher.AEAD for the given vector from its aead_key field.
+func runVector(t *testing.T, vec testVector) {
+	t.Run(fmt.Sprintf("%s/tc%d", vec.AEAD, vec.TcID), func(t *testing.T) {
+		if vec.Comment != "" {
+			t.Log(vec.Comment)
+		}
+
+		key := fromHex(t, vec.Key)
+		vec.Context = string(fromHex(t, vec.Ctx))
+
+		ciphertext, err := zlibDecompress(fromHex(t, vec.Ct))
+		if err != nil {
+			t.Fatal("decompress:", err)
+		}
+
+		if vec.AEAD == "AEAD_AES_128_GCM" {
+			// Test the high-level cobblestone package.
+			testDecryptReader(t, vec, key, ciphertext)
+			testDecryptReaderAt(t, vec, key, ciphertext)
+			if vec.Result == "valid" {
+				testEncryptWriterRoundTrip(t, vec, key, ciphertext)
+				testEncryptReaderRoundTrip(t, vec, key, ciphertext)
+				testDecryptReaderAtEOF(t, vec, key, ciphertext)
+				testDecryptReaderSrcError(t, vec, key, ciphertext)
+				testEncryptReaderSrcError(t, vec, key, ciphertext)
+				testDecryptReaderVariants(t, vec, key, ciphertext)
+				testEncryptReaderVariants(t, vec, key, ciphertext)
+				testDecryptReaderIotest(t, vec, key, ciphertext)
+				testDecryptReaderAtIotest(t, vec, key, ciphertext)
+			}
+		}
+		// Test rawchunked for all AEADs. Skip if aeadKey is absent
+		// (e.g. commitment-only vectors).
+		if vec.AEADKey != "" {
+			testRawDecryptReader(t, vec, ciphertext)
+			testRawDecryptReaderAt(t, vec, ciphertext)
+			if vec.Result == "valid" {
+				testRawEncryptWriterRoundTrip(t, vec, ciphertext)
+				testRawEncryptReaderRoundTrip(t, vec, ciphertext)
+				testRawDecryptReaderAtEOF(t, vec, ciphertext)
+				testRawDecryptReaderSrcError(t, vec, ciphertext)
+				testRawEncryptReaderSrcError(t, vec, ciphertext)
+				testRawDecryptReaderVariants(t, vec, ciphertext)
+				testRawEncryptReaderVariants(t, vec, ciphertext)
+				testRawDecryptReaderIotest(t, vec, ciphertext)
+				testRawDecryptReaderAtIotest(t, vec, ciphertext)
+				testRawEncryptReaderIotest(t, vec, ciphertext)
+			}
+		}
+
+		if vec.Result == "valid" {
+			got, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != int64(*vec.MsgLength) {
+				t.Fatalf("plaintext size: got %d, want %d", got, *vec.MsgLength)
+			}
+
+			got, err = rawchunked.PlaintextSize(int64(len(ciphertext) - saltSize - commitmentSize))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != int64(*vec.MsgLength) {
+				t.Fatalf("raw plaintext size: got %d, want %d", got, *vec.MsgLength)
+			}
+		}
+	})
+}
+
+// newAEAD constructs the cipher.AEAD for the given vector from its aeadKey field.
 func newAEAD(t *testing.T, vec testVector) cipher.AEAD {
 	aeadKey := fromHex(t, vec.AEADKey)
 	switch vec.AEAD {
@@ -153,7 +173,7 @@ func testRawDecryptReader(t *testing.T, vec testVector, ciphertext []byte) {
 			t.Fatal("NewDecryptReader returned bare io.EOF")
 		}
 		if err != nil {
-			if vec.Expect == "failure" && vec.PayloadLength == nil {
+			if vec.Result == "invalid" && vec.MsgLength == nil {
 				return
 			}
 			t.Fatal(err)
@@ -178,7 +198,7 @@ func testRawDecryptReaderAt(t *testing.T, vec testVector, ciphertext []byte) {
 			t.Fatal("NewDecryptReaderAt returned bare io.EOF")
 		}
 		if err != nil {
-			if vec.Expect == "failure" {
+			if vec.Result == "invalid" {
 				return
 			}
 			t.Fatal(err)
@@ -186,7 +206,7 @@ func testRawDecryptReaderAt(t *testing.T, vec testVector, ciphertext []byte) {
 
 		ptSize, err := rawchunked.PlaintextSize(int64(len(rawPayload)))
 		if err != nil {
-			if vec.Expect == "failure" {
+			if vec.Result == "invalid" {
 				return
 			}
 			t.Fatal(err)
@@ -200,7 +220,7 @@ func testRawDecryptReaderAt(t *testing.T, vec testVector, ciphertext []byte) {
 		plaintext = plaintext[:n]
 		checkResult(t, vec, plaintext, err)
 
-		if vec.Expect == "success" {
+		if vec.Result == "valid" {
 			extra := make([]byte, 1)
 			if n, err := ra.ReadAt(extra, int64(len(plaintext))); n != 0 || err != io.EOF {
 				t.Fatalf("expected EOF after plaintext, got %d extra bytes and error: %v", n, err)
@@ -217,7 +237,7 @@ func testDecryptReader(t *testing.T, vec testVector, key, ciphertext []byte) {
 			t.Fatal("NewDecryptReader returned bare io.EOF")
 		}
 		if err != nil {
-			if vec.Expect == "failure" && vec.PayloadLength == nil {
+			if vec.Result == "invalid" && vec.MsgLength == nil {
 				return
 			}
 			t.Fatalf("NewDecryptReader: %v", err)
@@ -239,7 +259,7 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 			t.Fatal("NewDecryptReaderAt returned bare io.EOF")
 		}
 		if err != nil {
-			if vec.Expect == "failure" {
+			if vec.Result == "invalid" {
 				return
 			}
 			t.Fatalf("NewDecryptReaderAt: %v", err)
@@ -247,7 +267,7 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 
 		ptSize, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
 		if err != nil {
-			if vec.Expect == "failure" {
+			if vec.Result == "invalid" {
 				return
 			}
 			t.Fatalf("PlaintextSize: %v", err)
@@ -261,7 +281,7 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 		plaintext = plaintext[:n]
 		checkResult(t, vec, plaintext, err)
 
-		if vec.Expect == "success" {
+		if vec.Result == "valid" {
 			extra := make([]byte, 1)
 			if n, err := ra.ReadAt(extra, int64(len(plaintext))); n != 0 || err != io.EOF {
 				t.Fatalf("expected EOF after plaintext, got %d extra bytes and error: %v", n, err)
@@ -302,8 +322,8 @@ func testRawDecryptReaderAtEOF(t *testing.T, vec testVector, ciphertext []byte) 
 		if err != nil {
 			t.Fatalf("expected success, got error: %v", err)
 		}
-		if n != int(*vec.PayloadLength) {
-			t.Fatalf("plaintext length %d, want %d", n, *vec.PayloadLength)
+		if n != int(*vec.MsgLength) {
+			t.Fatalf("plaintext length %d, want %d", n, *vec.MsgLength)
 		}
 		checkPayloadHash(t, vec, plaintext)
 	})
@@ -338,8 +358,8 @@ func testDecryptReaderAtEOF(t *testing.T, vec testVector, key, ciphertext []byte
 		if err != nil {
 			t.Fatalf("expected success, got error: %v", err)
 		}
-		if n != int(*vec.PayloadLength) {
-			t.Fatalf("plaintext length %d, want %d", n, *vec.PayloadLength)
+		if n != int(*vec.MsgLength) {
+			t.Fatalf("plaintext length %d, want %d", n, *vec.MsgLength)
 		}
 		checkPayloadHash(t, vec, plaintext)
 	})
@@ -884,26 +904,26 @@ func testRawEncryptReaderIotest(t *testing.T, vec testVector, ciphertext []byte)
 func checkResult(t *testing.T, vec testVector, plaintext []byte, err error) {
 	t.Helper()
 
-	switch vec.Expect {
-	case "success":
+	switch vec.Result {
+	case "valid":
 		if err != nil {
 			t.Fatalf("expected success, got error: %v", err)
 		}
-		if vec.PayloadLength == nil {
-			t.Fatal("success vector missing payload_length")
+		if vec.MsgLength == nil {
+			t.Fatal("valid vector missing msgLength")
 		}
-		if len(plaintext) != *vec.PayloadLength {
-			t.Fatalf("plaintext length %d, want %d", len(plaintext), *vec.PayloadLength)
+		if len(plaintext) != *vec.MsgLength {
+			t.Fatalf("plaintext length %d, want %d", len(plaintext), *vec.MsgLength)
 		}
 		checkPayloadHash(t, vec, plaintext)
 
-	case "failure":
-		if vec.PayloadLength != nil {
-			if len(plaintext) < *vec.PayloadLength {
+	case "invalid":
+		if vec.MsgLength != nil {
+			if len(plaintext) < *vec.MsgLength {
 				t.Fatalf("partial plaintext length %d, want at least %d",
-					len(plaintext), *vec.PayloadLength)
+					len(plaintext), *vec.MsgLength)
 			}
-			checkPayloadHash(t, vec, plaintext[:*vec.PayloadLength])
+			checkPayloadHash(t, vec, plaintext[:*vec.MsgLength])
 		}
 		if err == nil {
 			t.Fatal("expected failure, got success")
@@ -913,13 +933,13 @@ func checkResult(t *testing.T, vec testVector, plaintext []byte, err error) {
 
 func checkPayloadHash(t *testing.T, vec testVector, plaintext []byte) {
 	t.Helper()
-	if vec.PayloadSHA512 == "" {
+	if vec.MsgSha512 == "" {
 		return
 	}
 	h := sha512.Sum512(plaintext)
 	got := hex.EncodeToString(h[:])
-	if got != vec.PayloadSHA512 {
-		t.Errorf("payload hash mismatch:\n  got  %s\n  want %s", got, vec.PayloadSHA512)
+	if got != vec.MsgSha512 {
+		t.Errorf("payload hash mismatch:\n  got  %s\n  want %s", got, vec.MsgSha512)
 	}
 }
 
@@ -981,12 +1001,12 @@ var readerVariants = []struct {
 
 func checkErrorPersistence(t *testing.T, vec testVector, r io.Reader) {
 	t.Helper()
-	switch vec.Expect {
-	case "success":
+	switch vec.Result {
+	case "valid":
 		if n, err := r.Read(make([]byte, 1)); n != 0 || err != io.EOF {
 			t.Fatalf("expected EOF after plaintext, got %d extra bytes and error: %v", n, err)
 		}
-	case "failure":
+	case "invalid":
 		if n, err := r.Read(make([]byte, 1)); n != 0 || err == nil || err == io.EOF {
 			t.Fatalf("expected persistent error after failure, got %d extra bytes and error: %v", n, err)
 		}

@@ -2,19 +2,16 @@ package main
 
 import "filippo.io/cobblestone/internal/testkit"
 
-func generateVectors(vectors *[]Vector) {
-	for _, tc := range []struct {
-		prefix   string
-		aeadType testkit.AEAD
-	}{
-		{"aes128gcm", testkit.AES128GCM},
-		{"aes256gcm", testkit.AES256GCM},
-	} {
-		generateAEADVectors(vectors, tc.prefix, tc.aeadType)
-	}
+// prefixes seed the per-vector deterministic RNG (via the vector name), so
+// they must not change or all the generated vectors change.
+var prefixes = map[string]string{
+	"AEAD_AES_128_GCM": "aes128gcm",
+	"AEAD_AES_256_GCM": "aes256gcm",
 }
 
-func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD) {
+func generateAEADVectors(tests *[]*Test, aeadType testkit.AEAD) {
+	prefix := prefixes[aeadType.Name]
+
 	// === Success vectors ===
 
 	{
@@ -23,7 +20,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("empty message")
 		v.ExpandKey()
 		v.Chunk(0)
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -32,7 +29,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("short message, single chunk")
 		v.ExpandKey()
 		v.ChunkWithPlaintext([]byte("chunked"))
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -42,7 +39,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.ExpandKey()
 		v.Chunk(testkit.ChunkSize)
 		v.Chunk(1)
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -53,7 +50,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(testkit.ChunkSize)
 		v.Chunk(testkit.ChunkSize)
 		v.Chunk(0)
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -64,7 +61,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(testkit.ChunkSize)
 		v.Chunk(testkit.ChunkSize)
 		v.Chunk(1)
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -74,7 +71,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.ExpandKey()
 		v.Chunk(testkit.ChunkSize)
 		v.Chunk(0)
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -86,7 +83,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 			v.Chunk(testkit.ChunkSize)
 		}
 		v.Chunk(1)
-		addVector(vectors, name, v)
+		addVector(tests, v, "CounterRollover")
 	}
 
 	{
@@ -98,7 +95,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 			v.Chunk(testkit.ChunkSize)
 		}
 		v.Chunk(1)
-		addVector(vectors, name, v)
+		addVector(tests, v, "CounterRollover")
 	}
 
 	{
@@ -108,7 +105,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Context("test context")
 		v.ExpandKey()
 		v.ChunkWithPlaintext([]byte("chunked"))
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	{
@@ -118,7 +115,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Context("test\x00context")
 		v.ExpandKey()
 		v.ChunkWithPlaintext([]byte("chunked"))
-		addVector(vectors, name, v)
+		addVector(tests, v)
 	}
 
 	// === Failure vectors ===
@@ -131,7 +128,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(1)
 		v.FlipByte(1, 0x01)
 		v.ExpectFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -143,7 +140,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(1)
 		v.FlipByte(1, 0x01)
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -157,7 +154,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		// Flip byte in second chunk (skip past the 16-byte empty terminator).
 		v.FlipByte(testkit.ChunkOverhead+1, 0x01)
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -169,7 +166,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(0)
 		v.FlipByte(1, 0x01)
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -182,7 +179,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		// Flip byte in first chunk (skip past the 17-byte second chunk).
 		v.FlipByte(1+testkit.ChunkOverhead+1, 0x01)
 		v.ExpectFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -193,7 +190,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(1)
 		v.Truncate(testkit.ChunkOverhead)
 		v.ExpectFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -203,7 +200,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.ExpandKey()
 		v.AppendBytes(v.Rand(12))
 		v.ExpectFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -214,7 +211,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(testkit.ChunkSize)
 		v.AppendBytes(v.Rand(20))
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "TrailingData")
 	}
 
 	{
@@ -225,7 +222,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(testkit.ChunkSize)
 		v.AppendBytes(v.Rand(12))
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "TrailingData")
 	}
 
 	{
@@ -234,7 +231,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("header only, no encrypted chunks")
 		v.ExpandKey()
 		v.ExpectFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -246,7 +243,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		// Flip a bit in the commitment (bytes 24..56 of the header).
 		v.Buf.Bytes()[testkit.SaltSize] ^= 0x01
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -261,7 +258,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		copy(wrongKey, "ORANGE SUBMARINE ORANGE SUBMARIN")
 		v.Key(wrongKey)
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "WrongKey")
 	}
 
 	{
@@ -276,7 +273,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.ExpandKey()
 		v.Chunk(1)
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "InvalidKeySize")
 	}
 
 	{
@@ -291,7 +288,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.ExpandKey()
 		v.Chunk(1)
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "InvalidKeySize")
 	}
 
 	{
@@ -303,7 +300,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		// Change the context after building.
 		v.Context("wrong context")
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "WrongContext")
 	}
 
 	{
@@ -315,7 +312,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		// Flip a bit in the salt (first 24 bytes of the header).
 		v.Buf.Bytes()[0] ^= 0x01
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "ModifiedCiphertext")
 	}
 
 	{
@@ -323,7 +320,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v := testkit.NewTestVector(name, aeadType)
 		v.Comment("zero-length ciphertext, too short for header")
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -332,7 +329,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("only salt, no commitment")
 		v.AppendBytes(v.Rand(testkit.SaltSize))
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -341,7 +338,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("salt and partial commitment (40 of 56 header bytes)")
 		v.AppendBytes(v.Rand(40))
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -350,7 +347,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("too short to contain even the salt")
 		v.AppendBytes(v.Rand(10))
 		v.ExpectHeaderFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -363,7 +360,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		// Omitting it leaves an invalid encrypted size: N full encrypted
 		// chunks where N+1 are expected.
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -375,7 +372,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(testkit.ChunkSize)
 		v.Truncate(testkit.ChunkSize / 2)
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "Truncation")
 	}
 
 	{
@@ -395,7 +392,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		copy(ct[off:off+encChunkSize], ct[off+encChunkSize:off+2*encChunkSize])
 		copy(ct[off+encChunkSize:off+2*encChunkSize], tmp)
 		v.ExpectFailure()
-		addVector(vectors, name, v)
+		addVector(tests, v, "ChunkReordering")
 	}
 
 	{
@@ -412,7 +409,7 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		off := testkit.HeaderSize
 		copy(ct[off+encChunkSize:off+2*encChunkSize], ct[off:off+encChunkSize])
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "ChunkReordering")
 	}
 
 	{
@@ -424,6 +421,6 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Chunk(1)
 		v.Chunk(1) // extra chunk that must be rejected
 		v.ExpectPartialPayload(testkit.ChunkSize)
-		addVector(vectors, name, v)
+		addVector(tests, v, "TrailingData")
 	}
 }

@@ -9,7 +9,6 @@ func generateVectors(vectors *[]Vector) {
 	}{
 		{"aes128gcm", testkit.AES128GCM},
 		{"aes256gcm", testkit.AES256GCM},
-		{"chacha20poly1305", testkit.ChaCha20Poly1305},
 	} {
 		generateAEADVectors(vectors, tc.prefix, tc.aeadType)
 	}
@@ -84,6 +83,18 @@ func generateAEADVectors(vectors *[]Vector, prefix string, aeadType testkit.AEAD
 		v.Comment("256 full chunks plus short chunk, tests counter rollover past 0xFF")
 		v.ExpandKey()
 		for i := 0; i < 256; i++ {
+			v.Chunk(testkit.ChunkSize)
+		}
+		v.Chunk(1)
+		addVector(vectors, name, v)
+	}
+
+	{
+		name := prefix + "_258_chunks"
+		v := testkit.NewTestVector(name, aeadType)
+		v.Comment("257 full chunks plus short chunk, tests counter rollover past 0xFF")
+		v.ExpandKey()
+		for i := 0; i < 257; i++ {
 			v.Chunk(testkit.ChunkSize)
 		}
 		v.Chunk(1)

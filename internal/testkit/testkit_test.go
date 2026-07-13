@@ -8,7 +8,7 @@ import (
 )
 
 func TestCompressibleChunk(t *testing.T) {
-	for _, aead := range []AEAD{AES128GCM, AES256GCM, ChaCha20Poly1305} {
+	for _, aead := range []AEAD{AES128GCM, AES256GCM} {
 		t.Run(aead.Name, func(t *testing.T) {
 			v := NewTestVector("compressible_"+aead.Name, aead)
 			v.ExpandKey()

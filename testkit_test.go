@@ -5,7 +5,7 @@ import (
 	"compress/zlib"
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -16,7 +16,6 @@ import (
 
 	"filippo.io/chunked"
 	"filippo.io/chunked/rawchunked"
-	"golang.org/x/crypto/chacha20poly1305"
 )
 
 type testVector struct {
@@ -30,7 +29,7 @@ type testVector struct {
 	Context       string `json:"context"`
 	Ciphertext    []byte `json:"ciphertext"`
 	Compressed    bool   `json:"compressed"`
-	PayloadSHA256 string `json:"payload_sha256"`
+	PayloadSHA512 string `json:"payload_sha512"`
 	PayloadLength *int   `json:"payload_length"`
 }
 
@@ -130,12 +129,6 @@ func newAEAD(t *testing.T, vec testVector) cipher.AEAD {
 			t.Fatal(err)
 		}
 		aead, err := cipher.NewGCM(block)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return aead
-	case "AEAD_CHACHA20_POLY1305":
-		aead, err := chacha20poly1305.New(aeadKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -920,13 +913,13 @@ func checkResult(t *testing.T, vec testVector, plaintext []byte, err error) {
 
 func checkPayloadHash(t *testing.T, vec testVector, plaintext []byte) {
 	t.Helper()
-	if vec.PayloadSHA256 == "" {
+	if vec.PayloadSHA512 == "" {
 		return
 	}
-	h := sha256.Sum256(plaintext)
+	h := sha512.Sum512(plaintext)
 	got := hex.EncodeToString(h[:])
-	if got != vec.PayloadSHA256 {
-		t.Errorf("payload hash mismatch:\n  got  %s\n  want %s", got, vec.PayloadSHA256)
+	if got != vec.PayloadSHA512 {
+		t.Errorf("payload hash mismatch:\n  got  %s\n  want %s", got, vec.PayloadSHA512)
 	}
 }
 

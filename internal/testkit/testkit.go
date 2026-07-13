@@ -8,14 +8,12 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
-	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/subtle"
 	"encoding/binary"
 	mathrand "math/rand/v2"
 
 	"filippo.io/chunked/rawchunked"
-	"golang.org/x/crypto/chacha20"
-	"golang.org/x/crypto/chacha20poly1305"
 )
 
 const ChunkSize = rawchunked.ChunkSize
@@ -52,15 +50,6 @@ var AES256GCM = AEAD{
 	Keystream: gcmKeystream,
 }
 
-var ChaCha20Poly1305 = AEAD{
-	Name: "AEAD_CHACHA20_POLY1305", KeySize: 32, NonceSize: 12,
-	NewAEAD: func(key []byte) cipher.AEAD {
-		a, _ := chacha20poly1305.New(key)
-		return a
-	},
-	Keystream: chacha20Keystream,
-}
-
 func newAESGCM(key []byte) cipher.AEAD {
 	block, _ := aes.NewCipher(key)
 	aead, _ := cipher.NewGCM(block)
@@ -80,20 +69,8 @@ func gcmKeystream(key, nonce []byte, size int) []byte {
 	return keystream
 }
 
-// chacha20Keystream returns the ChaCha20 keystream that ChaCha20-Poly1305
-// uses internally. ChaCha20-Poly1305 uses ChaCha20 starting at counter 1
-// (counter 0 is used to derive the Poly1305 key).
-func chacha20Keystream(key, nonce []byte, size int) []byte {
-	c, _ := chacha20.NewUnauthenticatedCipher(key, nonce)
-	c.SetCounter(1)
-	keystream := make([]byte, size)
-	c.XORKeyStream(keystream, keystream)
-	return keystream
-}
-
 var TestKeyAES128 = []byte("YELLOW SUBMARINE")
 var TestKeyAES256 = []byte("YELLOW SUBMARINE YELLOW SUBMARIN")
-var TestKeyChaCha = []byte("YELLOW SUBMARINE YELLOW SUBMARIN")
 
 const infoBase = "c2sp.org/chunked-encryption@v1+"
 
@@ -115,7 +92,7 @@ type TestVector struct {
 }
 
 func NewTestVector(name string, aeadType AEAD) *TestVector {
-	seed := sha256.Sum256([]byte("chunked test vector: " + name))
+	seed := sha512.Sum512_256([]byte("chunked test vector: " + name))
 	rng := mathrand.NewChaCha8(seed)
 	rand := func(n int) []byte {
 		out := make([]byte, n)
@@ -149,7 +126,7 @@ func (v *TestVector) DeriveKeys(salt []byte) (commitment []byte) {
 	info = append(info, v.context...)
 	keySize := v.aeadType.KeySize
 	nonceSize := v.aeadType.NonceSize
-	out, _ := hkdf.Expand(sha256.New, v.inputKey, string(info), keySize+nonceSize+CommitmentSize)
+	out, _ := hkdf.Expand(sha512.New, v.inputKey, string(info), keySize+nonceSize+CommitmentSize)
 	v.aeadKey = out[:keySize]
 	v.baseNonce = out[keySize : keySize+nonceSize]
 	v.aead = v.aeadType.NewAEAD(v.aeadKey)

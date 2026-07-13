@@ -1,7 +1,7 @@
 swap order of salt and context in HKDF info string
 
 diff --git a/chunked.go b/chunked.go
-index 9252659..17bb74a 100644
+index d663741..78c39bd 100644
 --- a/chunked.go
 +++ b/chunked.go
 @@ -45,8 +45,8 @@ func expandKey(key, salt []byte, context string) (aead cipher.AEAD, nonce, commi
@@ -11,6 +11,6 @@ index 9252659..17bb74a 100644
 -	info = append(info, salt...)
  	info = append(info, context...)
 +	info = append(info, salt...)
- 	out, _ := hkdf.Expand(sha256.New, key, string(info), KeySize+nonceSize+commitmentSize)
+ 	out, _ := hkdf.Expand(sha512.New, key, string(info), KeySize+nonceSize+commitmentSize)
  	aeadKey := out[:KeySize]
  	nonce = out[KeySize : KeySize+nonceSize]

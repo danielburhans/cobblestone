@@ -532,11 +532,17 @@ func TestDecryptReaderAtEmpty(t *testing.T) {
 	if err != nil {
 		t.Errorf("empty zero-length: got err=%v, want nil", err)
 	}
+	if n != 0 {
+		t.Errorf("empty zero-length: got n=%d, want 0", n)
+	}
 
 	p = make([]byte, 100)
 	n, err = ra.ReadAt(p, 1)
 	if err == nil {
 		t.Error("empty beyond: expected error, got nil")
+	}
+	if n != 0 {
+		t.Errorf("empty beyond: got n=%d, want 0", n)
 	}
 }
 

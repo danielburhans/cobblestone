@@ -7,7 +7,7 @@ package main
 import (
 	"bytes"
 	"compress/zlib"
-	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -30,7 +30,7 @@ type Vector struct {
 	Context       string `json:"context"`
 	Ciphertext    []byte `json:"ciphertext"`
 	Compressed    bool   `json:"compressed,omitempty"`
-	PayloadSHA256 string `json:"payload_sha256,omitempty"`
+	PayloadSHA512 string `json:"payload_sha512,omitempty"`
 	PayloadLength *int   `json:"payload_length,omitempty"`
 }
 
@@ -53,7 +53,7 @@ func addVector(vectors *[]Vector, name string, v *testkit.TestVector) {
 	var payloadLength *int
 	payload := v.Payload()
 	if v.Expect() == "success" || len(payload) > 0 {
-		h := sha256.Sum256(payload)
+		h := sha512.Sum512(payload)
 		payloadHash = hex.EncodeToString(h[:])
 		payloadLength = ptrTo(len(payload))
 	}
@@ -69,7 +69,7 @@ func addVector(vectors *[]Vector, name string, v *testkit.TestVector) {
 		Context:       v.ContextString(),
 		Ciphertext:    ciphertext,
 		Compressed:    compressed,
-		PayloadSHA256: payloadHash,
+		PayloadSHA512: payloadHash,
 		PayloadLength: payloadLength,
 	})
 }

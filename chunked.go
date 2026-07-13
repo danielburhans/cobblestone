@@ -1,5 +1,5 @@
-// Package chunked implements chunked (or streaming) encryption as described in
-// c2sp.org/chunked-encryption, instantiated with SHA-256 and AES-128-GCM.
+// Package chunked implements the chunked (or streaming) encryption scheme
+// Cobblestone-128, as described in c2sp.org/chunked-encryption.
 package chunked
 
 import (
@@ -9,7 +9,7 @@ import (
 	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
+	"crypto/sha512"
 	"fmt"
 	"io"
 
@@ -47,7 +47,7 @@ func expandKey(key, salt []byte, context string) (aead cipher.AEAD, nonce, commi
 	info = append(info, infoPrefix...)
 	info = append(info, salt...)
 	info = append(info, context...)
-	out, _ := hkdf.Expand(sha256.New, key, string(info), KeySize+nonceSize+commitmentSize)
+	out, _ := hkdf.Expand(sha512.New, key, string(info), KeySize+nonceSize+commitmentSize)
 	aeadKey := out[:KeySize]
 	nonce = out[KeySize : KeySize+nonceSize]
 	commitment = out[KeySize+nonceSize:]

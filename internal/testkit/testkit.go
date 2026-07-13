@@ -13,7 +13,7 @@ import (
 	"encoding/binary"
 	mathrand "math/rand/v2"
 
-	"filippo.io/chunked/rawchunked"
+	"filippo.io/cobblestone/rawchunked"
 )
 
 const ChunkSize = rawchunked.ChunkSize

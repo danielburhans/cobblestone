@@ -1,11 +1,11 @@
 wrong key size: 32 bytes (AES-256) instead of 16 bytes (AES-128)
 
 diff --git a/chunked.go b/chunked.go
-index 9252659..7ed4d8a 100644
+index 7051c1c..ceff5f5 100644
 --- a/chunked.go
 +++ b/chunked.go
 @@ -16,7 +16,7 @@
- 	"filippo.io/chunked/rawchunked"
+ 	"filippo.io/cobblestone/rawchunked"
  )
  
 -const KeySize = 16

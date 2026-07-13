@@ -1,3 +1,3 @@
-module filippo.io/chunked
+module filippo.io/cobblestone
 
 go 1.25.0

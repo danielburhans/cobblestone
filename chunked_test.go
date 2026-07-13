@@ -1,4 +1,4 @@
-package chunked_test
+package cobblestone_test
 
 import (
 	"bytes"
@@ -8,8 +8,8 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"filippo.io/chunked"
-	"filippo.io/chunked/rawchunked"
+	"filippo.io/cobblestone"
+	"filippo.io/cobblestone/rawchunked"
 )
 
 const cs = rawchunked.ChunkSize
@@ -18,7 +18,7 @@ const headerSize = 56 // salt (24) + commitment (32)
 
 func newKey(t *testing.T) []byte {
 	t.Helper()
-	key := make([]byte, chunked.KeySize)
+	key := make([]byte, cobblestone.KeySize)
 	if _, err := rand.Read(key); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 
 	t.Run("EncryptWriter", func(t *testing.T) {
 		buf := &bytes.Buffer{}
-		w, err := chunked.NewEncryptWriter(key, context, buf)
+		w, err := cobblestone.NewEncryptWriter(key, context, buf)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -88,14 +88,14 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 		ciphertext = buf.Bytes()
 
 		// Verify ciphertext size matches CiphertextSize.
-		if int64(len(ciphertext)) != chunked.CiphertextSize(int64(length)) {
+		if int64(len(ciphertext)) != cobblestone.CiphertextSize(int64(length)) {
 			t.Errorf("ciphertext size %d, CiphertextSize returned %d",
-				len(ciphertext), chunked.CiphertextSize(int64(length)))
+				len(ciphertext), cobblestone.CiphertextSize(int64(length)))
 		}
 	})
 
 	t.Run("DecryptReader", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -119,7 +119,7 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 			if length > 1000 && testing.Short() {
 				t.Skip("skipping slow iotest.TestReader on long input")
 			}
-			r, _ := chunked.NewDecryptReader(key, context, bytes.NewReader(ciphertext))
+			r, _ := cobblestone.NewDecryptReader(key, context, bytes.NewReader(ciphertext))
 			if err := iotest.TestReader(r, src); err != nil {
 				t.Error("iotest.TestReader error on DecryptReader:", err)
 			}
@@ -127,7 +127,7 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 	})
 
 	t.Run("DecryptReaderAt", func(t *testing.T) {
-		rAt, err := chunked.NewDecryptReaderAt(key, context, bytes.NewReader(ciphertext), int64(len(ciphertext)))
+		rAt, err := cobblestone.NewDecryptReaderAt(key, context, bytes.NewReader(ciphertext), int64(len(ciphertext)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -163,7 +163,7 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 	})
 
 	t.Run("EncryptReader", func(t *testing.T) {
-		er, err := chunked.NewEncryptReader(key, context, bytes.NewReader(src))
+		er, err := cobblestone.NewEncryptReader(key, context, bytes.NewReader(src))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -174,13 +174,13 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 		}
 
 		// Verify size.
-		if int64(len(erCiphertext)) != chunked.CiphertextSize(int64(length)) {
+		if int64(len(erCiphertext)) != cobblestone.CiphertextSize(int64(length)) {
 			t.Errorf("EncryptReader ciphertext size %d, CiphertextSize returned %d",
-				len(erCiphertext), chunked.CiphertextSize(int64(length)))
+				len(erCiphertext), cobblestone.CiphertextSize(int64(length)))
 		}
 
 		// Verify the EncryptReader output decrypts correctly.
-		r, err := chunked.NewDecryptReader(key, context, bytes.NewReader(erCiphertext))
+		r, err := cobblestone.NewDecryptReader(key, context, bytes.NewReader(erCiphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -199,7 +199,7 @@ func TestContext(t *testing.T) {
 	plaintext := []byte("hello world")
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "context-A", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "context-A", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestContext(t *testing.T) {
 	ciphertext := buf.Bytes()
 
 	// Decrypt with correct context.
-	r, err := chunked.NewDecryptReader(key, "context-A", bytes.NewReader(ciphertext))
+	r, err := cobblestone.NewDecryptReader(key, "context-A", bytes.NewReader(ciphertext))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,13 +221,13 @@ func TestContext(t *testing.T) {
 	}
 
 	// Decrypt with wrong context should fail (commitment mismatch).
-	_, err = chunked.NewDecryptReader(key, "context-B", bytes.NewReader(ciphertext))
+	_, err = cobblestone.NewDecryptReader(key, "context-B", bytes.NewReader(ciphertext))
 	if err == nil {
 		t.Error("wrong context: expected error, got nil")
 	}
 
 	// Decrypt with empty context should fail.
-	_, err = chunked.NewDecryptReader(key, "", bytes.NewReader(ciphertext))
+	_, err = cobblestone.NewDecryptReader(key, "", bytes.NewReader(ciphertext))
 	if err == nil {
 		t.Error("empty context: expected error, got nil")
 	}
@@ -238,7 +238,7 @@ func TestWrongKey(t *testing.T) {
 	plaintext := []byte("hello world")
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "ctx", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "ctx", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,12 +247,12 @@ func TestWrongKey(t *testing.T) {
 	ciphertext := buf.Bytes()
 
 	wrongKey := newKey(t)
-	_, err = chunked.NewDecryptReader(wrongKey, "ctx", bytes.NewReader(ciphertext))
+	_, err = cobblestone.NewDecryptReader(wrongKey, "ctx", bytes.NewReader(ciphertext))
 	if err == nil {
 		t.Error("wrong key: expected error, got nil")
 	}
 
-	_, err = chunked.NewDecryptReaderAt(wrongKey, "ctx", bytes.NewReader(ciphertext), int64(len(ciphertext)))
+	_, err = cobblestone.NewDecryptReaderAt(wrongKey, "ctx", bytes.NewReader(ciphertext), int64(len(ciphertext)))
 	if err == nil {
 		t.Error("wrong key ReaderAt: expected error, got nil")
 	}
@@ -261,19 +261,19 @@ func TestWrongKey(t *testing.T) {
 func TestInvalidKeySize(t *testing.T) {
 	for _, size := range []int{0, 1, 15, 17, 32} {
 		key := make([]byte, size)
-		_, err := chunked.NewEncryptWriter(key, "", &bytes.Buffer{})
+		_, err := cobblestone.NewEncryptWriter(key, "", &bytes.Buffer{})
 		if err == nil {
 			t.Errorf("NewEncryptWriter accepted key size %d", size)
 		}
-		_, err = chunked.NewEncryptReader(key, "", bytes.NewReader(nil))
+		_, err = cobblestone.NewEncryptReader(key, "", bytes.NewReader(nil))
 		if err == nil {
 			t.Errorf("NewEncryptReader accepted key size %d", size)
 		}
-		_, err = chunked.NewDecryptReader(key, "", bytes.NewReader(make([]byte, 100)))
+		_, err = cobblestone.NewDecryptReader(key, "", bytes.NewReader(make([]byte, 100)))
 		if err == nil {
 			t.Errorf("NewDecryptReader accepted key size %d", size)
 		}
-		_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(make([]byte, 100)), 100)
+		_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(make([]byte, 100)), 100)
 		if err == nil {
 			t.Errorf("NewDecryptReaderAt accepted key size %d", size)
 		}
@@ -308,7 +308,7 @@ func TestDecryptReaderAt(t *testing.T) {
 
 	// Encrypt
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, context, buf)
+	w, err := cobblestone.NewEncryptWriter(key, context, buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestDecryptReaderAt(t *testing.T) {
 	tracker := &trackingReaderAt{r: bytes.NewReader(ciphertext)}
 
 	// Create DecryptReaderAt (this reads header and caches the final chunk)
-	ra, err := chunked.NewDecryptReaderAt(key, context, tracker, int64(len(ciphertext)))
+	ra, err := cobblestone.NewDecryptReaderAt(key, context, tracker, int64(len(ciphertext)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -504,7 +504,7 @@ func TestDecryptReaderAtEmpty(t *testing.T) {
 	key := newKey(t)
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -513,7 +513,7 @@ func TestDecryptReaderAtEmpty(t *testing.T) {
 	}
 	ciphertext := buf.Bytes()
 
-	ra, err := chunked.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)))
+	ra, err := cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -555,7 +555,7 @@ func TestDecryptReaderAtSingleChunk(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -564,7 +564,7 @@ func TestDecryptReaderAtSingleChunk(t *testing.T) {
 	ciphertext := buf.Bytes()
 
 	tracker := &trackingReaderAt{r: bytes.NewReader(ciphertext)}
-	ra, err := chunked.NewDecryptReaderAt(key, "", tracker, int64(len(ciphertext)))
+	ra, err := cobblestone.NewDecryptReaderAt(key, "", tracker, int64(len(ciphertext)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -610,7 +610,7 @@ func TestDecryptReaderAtFullChunks(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -618,7 +618,7 @@ func TestDecryptReaderAtFullChunks(t *testing.T) {
 	w.Close()
 	ciphertext := buf.Bytes()
 
-	ra, err := chunked.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)))
+	ra, err := cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -656,7 +656,7 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -667,7 +667,7 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 	// Corrupt salt — should fail commitment check.
 	corruptedSalt := bytes.Clone(ciphertext)
 	corruptedSalt[0] ^= 0xFF
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedSalt), int64(len(corruptedSalt)))
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedSalt), int64(len(corruptedSalt)))
 	if err == nil {
 		t.Error("corrupted salt: expected error, got nil")
 	}
@@ -675,7 +675,7 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 	// Corrupt commitment — should fail commitment check.
 	corruptedCommitment := bytes.Clone(ciphertext)
 	corruptedCommitment[30] ^= 0xFF
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedCommitment), int64(len(corruptedCommitment)))
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedCommitment), int64(len(corruptedCommitment)))
 	if err == nil {
 		t.Error("corrupted commitment: expected error, got nil")
 	}
@@ -683,7 +683,7 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 	// Corrupt final chunk — should fail in constructor.
 	corruptedFinal := bytes.Clone(ciphertext)
 	corruptedFinal[len(corruptedFinal)-10] ^= 0xFF
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedFinal), int64(len(corruptedFinal)))
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedFinal), int64(len(corruptedFinal)))
 	if err == nil {
 		t.Error("corrupted final: expected error, got nil")
 	}
@@ -691,7 +691,7 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 	// Corrupt first chunk — should fail on read.
 	corruptedFirst := bytes.Clone(ciphertext)
 	corruptedFirst[headerSize+10] ^= 0xFF
-	ra, err := chunked.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedFirst), int64(len(corruptedFirst)))
+	ra, err := cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(corruptedFirst), int64(len(corruptedFirst)))
 	if err != nil {
 		t.Fatalf("corrupted first constructor: unexpected error: %v", err)
 	}
@@ -712,7 +712,7 @@ func TestDecryptReaderAtConcurrent(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -720,7 +720,7 @@ func TestDecryptReaderAtConcurrent(t *testing.T) {
 	w.Close()
 	ciphertext := buf.Bytes()
 
-	ra, err := chunked.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)))
+	ra, err := cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -854,7 +854,7 @@ func TestSizeFunctions(t *testing.T) {
 			{int64(2 * cs), headerSize + int64(2*cs) + 3*overhead}, // exactly two chunks
 		}
 		for _, tt := range tests {
-			got := chunked.CiphertextSize(tt.plaintext)
+			got := cobblestone.CiphertextSize(tt.plaintext)
 			if got != tt.ciphertext {
 				t.Errorf("CiphertextSize(%d) = %d, want %d", tt.plaintext, got, tt.ciphertext)
 			}
@@ -864,8 +864,8 @@ func TestSizeFunctions(t *testing.T) {
 	t.Run("PlaintextSize", func(t *testing.T) {
 		// Roundtrip: PlaintextSize(CiphertextSize(pt)) == pt
 		for _, pt := range []int64{0, 1, int64(cs - 1), int64(cs), int64(cs + 1), int64(2 * cs), int64(2*cs + 500)} {
-			ct := chunked.CiphertextSize(pt)
-			got, err := chunked.PlaintextSize(ct)
+			ct := cobblestone.CiphertextSize(pt)
+			got, err := cobblestone.PlaintextSize(ct)
 			if err != nil {
 				t.Errorf("PlaintextSize(CiphertextSize(%d)): %v", pt, err)
 			}
@@ -878,7 +878,7 @@ func TestSizeFunctions(t *testing.T) {
 	t.Run("PlaintextSize invalid", func(t *testing.T) {
 		// Too short for header.
 		for _, size := range []int64{0, 1, 55} {
-			_, err := chunked.PlaintextSize(size)
+			_, err := cobblestone.PlaintextSize(size)
 			if err == nil {
 				t.Errorf("PlaintextSize(%d): expected error", size)
 			}
@@ -886,18 +886,18 @@ func TestSizeFunctions(t *testing.T) {
 
 		// Header present but no valid chunk data.
 		// 56 bytes = header only, raw payload = 0 → invalid.
-		_, err := chunked.PlaintextSize(headerSize)
+		_, err := cobblestone.PlaintextSize(headerSize)
 		if err == nil {
 			t.Error("PlaintextSize(56): expected error")
 		}
 
 		// Full final chunk (raw payload is exact multiple of encChunkSize).
 		// Per spec, final chunk must be short.
-		_, err = chunked.PlaintextSize(headerSize + encChunkSize)
+		_, err = cobblestone.PlaintextSize(headerSize + encChunkSize)
 		if err == nil {
 			t.Error("PlaintextSize with full final chunk: expected error")
 		}
-		_, err = chunked.PlaintextSize(headerSize + 2*encChunkSize)
+		_, err = cobblestone.PlaintextSize(headerSize + 2*encChunkSize)
 		if err == nil {
 			t.Error("PlaintextSize with 2 full chunks: expected error")
 		}
@@ -906,7 +906,7 @@ func TestSizeFunctions(t *testing.T) {
 		// 56 + k * (16 KiB + len(tag)) is truncated"
 		for k := int64(1); k <= 3; k++ {
 			size := headerSize + k*encChunkSize
-			_, err := chunked.PlaintextSize(size)
+			_, err := cobblestone.PlaintextSize(size)
 			if err == nil {
 				t.Errorf("PlaintextSize(%d) [k=%d]: expected error for truncated size", size, k)
 			}
@@ -918,7 +918,7 @@ func TestSizeFunctions(t *testing.T) {
 			base := headerSize + k*encChunkSize
 			for delta := int64(1); delta < overhead; delta++ {
 				size := base + delta
-				_, err := chunked.PlaintextSize(size)
+				_, err := cobblestone.PlaintextSize(size)
 				if err == nil {
 					t.Errorf("PlaintextSize(%d) [k=%d, delta=%d]: expected error for invalid size", size, k, delta)
 				}
@@ -932,7 +932,7 @@ func TestSizeFunctions(t *testing.T) {
 		// Exactly 2^38 chunks: valid.
 		validRawSize := (maxChunks-1)*encChunkSize + int64(overhead)
 		validSize := headerSize + validRawSize
-		pt, err := chunked.PlaintextSize(validSize)
+		pt, err := cobblestone.PlaintextSize(validSize)
 		if err != nil {
 			t.Fatalf("PlaintextSize at max chunks: %v", err)
 		}
@@ -942,14 +942,14 @@ func TestSizeFunctions(t *testing.T) {
 		}
 
 		// Verify roundtrip.
-		if chunked.CiphertextSize(pt) != validSize {
+		if cobblestone.CiphertextSize(pt) != validSize {
 			t.Fatalf("CiphertextSize roundtrip failed at max chunks")
 		}
 
 		// 2^38 + 1 chunks: invalid.
 		overRawSize := maxChunks*encChunkSize + int64(overhead)
 		overSize := headerSize + overRawSize
-		_, err = chunked.PlaintextSize(overSize)
+		_, err = cobblestone.PlaintextSize(overSize)
 		if err == nil {
 			t.Error("PlaintextSize should reject 2^38 + 1 chunks")
 		}
@@ -965,7 +965,7 @@ func TestDecryptReaderAtInvalidSize(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -974,19 +974,19 @@ func TestDecryptReaderAtInvalidSize(t *testing.T) {
 	ciphertext := buf.Bytes()
 
 	// Wrong size (too small).
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)-1))
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)-1))
 	if err == nil {
 		t.Error("wrong size (small): expected error, got nil")
 	}
 
 	// Wrong size (too large).
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)+1))
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(ciphertext), int64(len(ciphertext)+1))
 	if err == nil {
 		t.Error("wrong size (large): expected error, got nil")
 	}
 
 	// Too short for header.
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(nil), 10)
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(nil), 10)
 	if err == nil {
 		t.Error("too short: expected error, got nil")
 	}
@@ -1001,7 +1001,7 @@ func TestDecryptReaderAtTruncated(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1011,7 +1011,7 @@ func TestDecryptReaderAtTruncated(t *testing.T) {
 
 	// Truncate ciphertext but lie about size.
 	truncated := ciphertext[:len(ciphertext)-100]
-	_, err = chunked.NewDecryptReaderAt(key, "", bytes.NewReader(truncated), int64(len(ciphertext)))
+	_, err = cobblestone.NewDecryptReaderAt(key, "", bytes.NewReader(truncated), int64(len(ciphertext)))
 	if err == nil {
 		t.Error("truncated: expected error, got nil")
 	}
@@ -1028,7 +1028,7 @@ func TestShortFinalChunk(t *testing.T) {
 	}
 
 	buf := &bytes.Buffer{}
-	w, err := chunked.NewEncryptWriter(key, "", buf)
+	w, err := cobblestone.NewEncryptWriter(key, "", buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1044,7 +1044,7 @@ func TestShortFinalChunk(t *testing.T) {
 	}
 
 	t.Run("valid", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, "", bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, "", bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1060,7 +1060,7 @@ func TestShortFinalChunk(t *testing.T) {
 	t.Run("truncated to full final chunk", func(t *testing.T) {
 		// Remove the empty final chunk.
 		truncated := ciphertext[:headerSize+encChunkSize]
-		r, err := chunked.NewDecryptReader(key, "", bytes.NewReader(truncated))
+		r, err := cobblestone.NewDecryptReader(key, "", bytes.NewReader(truncated))
 		if err != nil {
 			t.Fatal(err)
 		}

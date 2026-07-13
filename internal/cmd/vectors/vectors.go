@@ -1,6 +1,6 @@
 package main
 
-import "filippo.io/chunked/internal/testkit"
+import "filippo.io/cobblestone/internal/testkit"
 
 func generateVectors(vectors *[]Vector) {
 	for _, tc := range []struct {

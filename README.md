@@ -1,6 +1,6 @@
-# filippo.io/chunked
+# filippo.io/cobblestone
 
-Package `chunked` implements the chunked (or streaming) encryption scheme
+Package `cobblestone` implements the chunked (or streaming) encryption scheme
 **Cobblestone-128**, as described in
 [c2sp.org/chunked-encryption](https://c2sp.org/chunked-encryption).
 

@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"filippo.io/chunked/internal/testkit"
+	"filippo.io/cobblestone/internal/testkit"
 )
 
 type Vector struct {

@@ -1,4 +1,4 @@
-package chunked_test
+package cobblestone_test
 
 import (
 	"bytes"
@@ -14,8 +14,8 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"filippo.io/chunked"
-	"filippo.io/chunked/rawchunked"
+	"filippo.io/cobblestone"
+	"filippo.io/cobblestone/rawchunked"
 )
 
 type testVector struct {
@@ -64,7 +64,7 @@ func TestVectors(t *testing.T) {
 			}
 
 			if vec.AEAD == "AEAD_AES_128_GCM" {
-				// Test the high-level chunked package.
+				// Test the high-level cobblestone package.
 				testDecryptReader(t, vec, key, ciphertext)
 				testDecryptReaderAt(t, vec, key, ciphertext)
 				if vec.Expect == "success" {
@@ -99,7 +99,7 @@ func TestVectors(t *testing.T) {
 			}
 
 			if vec.Expect == "success" {
-				got, err := chunked.PlaintextSize(int64(len(ciphertext)))
+				got, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -212,7 +212,7 @@ func testRawDecryptReaderAt(t *testing.T, vec testVector, ciphertext []byte) {
 func testDecryptReader(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("DecryptReader", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err == io.EOF {
 			t.Fatal("NewDecryptReader returned bare io.EOF")
 		}
@@ -233,7 +233,7 @@ func testDecryptReader(t *testing.T, vec testVector, key, ciphertext []byte) {
 func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("DecryptReaderAt", func(t *testing.T) {
-		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
+		ra, err := cobblestone.NewDecryptReaderAt(key, vec.Context,
 			bytes.NewReader(ciphertext), int64(len(ciphertext)))
 		if err == io.EOF {
 			t.Fatal("NewDecryptReaderAt returned bare io.EOF")
@@ -245,7 +245,7 @@ func testDecryptReaderAt(t *testing.T, vec testVector, key, ciphertext []byte) {
 			t.Fatalf("NewDecryptReaderAt: %v", err)
 		}
 
-		ptSize, err := chunked.PlaintextSize(int64(len(ciphertext)))
+		ptSize, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
 		if err != nil {
 			if vec.Expect == "failure" {
 				return
@@ -313,13 +313,13 @@ func testDecryptReaderAtEOF(t *testing.T, vec testVector, key, ciphertext []byte
 	t.Helper()
 	t.Run("DecryptReaderAtEOF", func(t *testing.T) {
 		src := &eofReaderAt{bytes.NewReader(ciphertext), int64(len(ciphertext))}
-		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
+		ra, err := cobblestone.NewDecryptReaderAt(key, vec.Context,
 			src, int64(len(ciphertext)))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		ptSize, err := chunked.PlaintextSize(int64(len(ciphertext)))
+		ptSize, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -348,7 +348,7 @@ func testDecryptReaderAtEOF(t *testing.T, vec testVector, key, ciphertext []byte
 func testEncryptWriterRoundTrip(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("EncryptWriter", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -358,7 +358,7 @@ func testEncryptWriterRoundTrip(t *testing.T, vec testVector, key, ciphertext []
 		}
 
 		var buf bytes.Buffer
-		w, err := chunked.NewEncryptWriter(key, vec.Context, &buf)
+		w, err := cobblestone.NewEncryptWriter(key, vec.Context, &buf)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -375,7 +375,7 @@ func testEncryptWriterRoundTrip(t *testing.T, vec testVector, key, ciphertext []
 			t.Fatal("expected error on Write after Close, got nil")
 		}
 
-		r, err = chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(buf.Bytes()))
+		r, err = cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(buf.Bytes()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -395,7 +395,7 @@ func testEncryptWriterRoundTrip(t *testing.T, vec testVector, key, ciphertext []
 func testEncryptReaderRoundTrip(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("EncryptReader", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -404,7 +404,7 @@ func testEncryptReaderRoundTrip(t *testing.T, vec testVector, key, ciphertext []
 			t.Fatal(err)
 		}
 
-		er, err := chunked.NewEncryptReader(key, vec.Context, bytes.NewReader(plaintext))
+		er, err := cobblestone.NewEncryptReader(key, vec.Context, bytes.NewReader(plaintext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -416,7 +416,7 @@ func testEncryptReaderRoundTrip(t *testing.T, vec testVector, key, ciphertext []
 			t.Fatalf("expected EOF after ciphertext, got %d extra bytes and error: %v", n, err)
 		}
 
-		r, err = chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ct))
+		r, err = cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ct))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -538,7 +538,7 @@ func testRawEncryptReaderRoundTrip(t *testing.T, vec testVector, ciphertext []by
 func testDecryptReaderSrcError(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("DecryptReaderSrcError", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, vec.Context,
+		r, err := cobblestone.NewDecryptReader(key, vec.Context,
 			&brokenReader{bytes.NewReader(ciphertext)})
 		if err != nil {
 			t.Fatal(err)
@@ -564,7 +564,7 @@ func testRawDecryptReaderSrcError(t *testing.T, vec testVector, ciphertext []byt
 func testEncryptReaderSrcError(t *testing.T, vec testVector, key, ciphertext []byte) {
 	t.Helper()
 	t.Run("EncryptReaderSrcError", func(t *testing.T) {
-		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -573,7 +573,7 @@ func testEncryptReaderSrcError(t *testing.T, vec testVector, key, ciphertext []b
 			t.Fatal(err)
 		}
 
-		er, err := chunked.NewEncryptReader(key, vec.Context,
+		er, err := cobblestone.NewEncryptReader(key, vec.Context,
 			&brokenReader{bytes.NewReader(plaintext)})
 		if err != nil {
 			t.Fatal(err)
@@ -614,7 +614,7 @@ func testDecryptReaderVariants(t *testing.T, vec testVector, key, ciphertext []b
 			if v.short && testing.Short() {
 				t.Skip()
 			}
-			r, err := chunked.NewDecryptReader(key, vec.Context, v.wrap(bytes.NewReader(ciphertext)))
+			r, err := cobblestone.NewDecryptReader(key, vec.Context, v.wrap(bytes.NewReader(ciphertext)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -657,7 +657,7 @@ func testEncryptReaderVariants(t *testing.T, vec testVector, key, ciphertext []b
 			if v.short && testing.Short() {
 				t.Skip()
 			}
-			r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+			r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -666,7 +666,7 @@ func testEncryptReaderVariants(t *testing.T, vec testVector, key, ciphertext []b
 				t.Fatal(err)
 			}
 
-			er, err := chunked.NewEncryptReader(key, vec.Context, v.wrap(bytes.NewReader(plaintext)))
+			er, err := cobblestone.NewEncryptReader(key, vec.Context, v.wrap(bytes.NewReader(plaintext)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -675,7 +675,7 @@ func testEncryptReaderVariants(t *testing.T, vec testVector, key, ciphertext []b
 				t.Fatal(err)
 			}
 
-			r, err = chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ct))
+			r, err = cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ct))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -740,7 +740,7 @@ func testDecryptReaderIotest(t *testing.T, vec testVector, key, ciphertext []byt
 		if testing.Short() {
 			t.Skip()
 		}
-		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -749,7 +749,7 @@ func testDecryptReaderIotest(t *testing.T, vec testVector, key, ciphertext []byt
 			t.Fatal(err)
 		}
 
-		r, err = chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err = cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -765,7 +765,7 @@ func testDecryptReaderAtIotest(t *testing.T, vec testVector, key, ciphertext []b
 		if testing.Short() {
 			t.Skip()
 		}
-		r, err := chunked.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
+		r, err := cobblestone.NewDecryptReader(key, vec.Context, bytes.NewReader(ciphertext))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -774,12 +774,12 @@ func testDecryptReaderAtIotest(t *testing.T, vec testVector, key, ciphertext []b
 			t.Fatal(err)
 		}
 
-		ra, err := chunked.NewDecryptReaderAt(key, vec.Context,
+		ra, err := cobblestone.NewDecryptReaderAt(key, vec.Context,
 			bytes.NewReader(ciphertext), int64(len(ciphertext)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		ptSize, err := chunked.PlaintextSize(int64(len(ciphertext)))
+		ptSize, err := cobblestone.PlaintextSize(int64(len(ciphertext)))
 		if err != nil {
 			t.Fatal(err)
 		}

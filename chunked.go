@@ -1,6 +1,6 @@
-// Package chunked implements the chunked (or streaming) encryption scheme
+// Package cobblestone implements the chunked (or streaming) encryption scheme
 // Cobblestone-128, as described in c2sp.org/chunked-encryption.
-package chunked
+package cobblestone
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"io"
 
-	"filippo.io/chunked/rawchunked"
+	"filippo.io/cobblestone/rawchunked"
 )
 
 const KeySize = 16

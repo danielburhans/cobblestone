@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"filippo.io/chunked/rawchunked"
+	"filippo.io/cobblestone/rawchunked"
 )
 
 const cs = rawchunked.ChunkSize

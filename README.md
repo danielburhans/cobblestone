@@ -22,6 +22,6 @@ the application, and different AEADs can be used.
 
 ```
 go test ./...
-go run filippo.io/mostly-harmless/muzoo@latest test
+go run filippo.io/mostly-harmless/muzoo@latest test --memory 2GiB --timeout 2m
 go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 ```

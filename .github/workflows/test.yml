@@ -38,7 +38,7 @@ jobs:
           go-version: stable
       - uses: geomys/sandboxed-step@v1.2.0
         with:
-          run: go run filippo.io/mostly-harmless/muzoo@latest test
+          run: go run filippo.io/mostly-harmless/muzoo@latest test --memory 2GiB --timeout 2m
   staticcheck:
     runs-on: ubuntu-latest
     steps:

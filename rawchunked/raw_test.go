@@ -948,8 +948,20 @@ func TestShortFinalChunk(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = io.ReadAll(r)
-		if err == nil {
-			t.Error("expected error for truncated message with full final chunk")
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Errorf("truncated message with full final chunk: got err=%v, want io.ErrUnexpectedEOF", err)
+		}
+	})
+
+	t.Run("empty input", func(t *testing.T) {
+		// An empty input is truncated, too.
+		r, err := rawchunked.NewDecryptReader(aead, baseNonce, bytes.NewReader(nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = io.ReadAll(r)
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Errorf("empty input: got err=%v, want io.ErrUnexpectedEOF", err)
 		}
 	})
 

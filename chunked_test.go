@@ -3,6 +3,7 @@ package cobblestone_test
 import (
 	"bytes"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -1074,8 +1075,8 @@ func TestShortFinalChunk(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = io.ReadAll(r)
-		if err == nil {
-			t.Error("expected error for truncated message with full final chunk")
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Errorf("truncated message with full final chunk: got err=%v, want io.ErrUnexpectedEOF", err)
 		}
 	})
 }

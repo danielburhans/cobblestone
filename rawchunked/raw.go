@@ -292,9 +292,12 @@ func (r *DecryptReader) feedBuffer() error {
 	}
 
 	// CopyN will use r.buf.ReadFrom/WriteTo to fill the buffer directly.
-	_, err := io.CopyN(&r.buf, r.src, encChunkSize)
+	n, err := io.CopyN(&r.buf, r.src, encChunkSize)
 	if err != nil && err != io.EOF {
 		return err
+	}
+	if n == 0 {
+		return io.ErrUnexpectedEOF
 	}
 
 	ciphertext := r.buf.Bytes()

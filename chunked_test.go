@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"io"
+	"math"
 	"testing"
 	"testing/iotest"
 
@@ -876,8 +877,16 @@ func TestSizeFunctions(t *testing.T) {
 	})
 
 	t.Run("PlaintextSize invalid", func(t *testing.T) {
-		// Too short for header.
-		for _, size := range []int64{0, 1, 55} {
+		// Too short for header, or negative.
+		for _, size := range []int64{-1, 0, 1, 55} {
+			_, err := cobblestone.PlaintextSize(size)
+			if err == nil {
+				t.Errorf("PlaintextSize(%d): expected error", size)
+			}
+		}
+
+		// Sizes that would overflow the chunk count computation.
+		for _, size := range []int64{math.MaxInt64, math.MaxInt64 - 200} {
 			_, err := cobblestone.PlaintextSize(size)
 			if err == nil {
 				t.Errorf("PlaintextSize(%d): expected error", size)

@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"io"
+	"math"
 	"testing"
 	"testing/iotest"
 
@@ -653,6 +654,21 @@ func TestDecryptReaderAtInvalidSize(t *testing.T) {
 	_, err = rawchunked.NewDecryptReaderAt(aead, baseNonce, bytes.NewReader(ciphertext), int64(len(ciphertext)+1))
 	if err == nil {
 		t.Error("wrong size (large): expected error, got nil")
+	}
+
+	// Negative sizes and sizes that would overflow the chunk count computation
+	// must be rejected with an error rather than a panic.
+	encChunkSize := int64(cs + rawchunked.ChunkOverhead)
+	for _, size := range []int64{-1, -70000, math.MaxInt64, math.MaxInt64 - 200, math.MaxInt64 - encChunkSize + 2} {
+		if _, err := rawchunked.EncryptedChunkCount(size); err == nil {
+			t.Errorf("EncryptedChunkCount(%d): expected error, got nil", size)
+		}
+		if _, err := rawchunked.PlaintextSize(size); err == nil {
+			t.Errorf("PlaintextSize(%d): expected error, got nil", size)
+		}
+		if _, err := rawchunked.NewDecryptReaderAt(aead, baseNonce, bytes.NewReader(ciphertext), size); err == nil {
+			t.Errorf("NewDecryptReaderAt(%d): expected error, got nil", size)
+		}
 	}
 }
 

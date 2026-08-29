@@ -320,6 +320,19 @@ type cachedChunk struct {
 	data []byte
 }
 
+func readFullAt(r io.ReaderAt, p []byte, off int64) error {
+	n, err := r.ReadAt(p, off)
+	switch {
+	case n == len(p) && errors.Is(err, io.EOF):
+		// ReadAt may return (n, io.EOF) at the end of the input.
+		err = nil
+	case n < len(p) && (err == nil || errors.Is(err, io.EOF)):
+		// Incorrect io.ReaderAt implementation, or the source is short.
+		err = io.ErrUnexpectedEOF
+	}
+	return err
+}
+
 func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, size int64) (*DecryptReaderAt, error) {
 	if err := checkAEAD(aead, baseNonce); err != nil {
 		return nil, err
@@ -338,11 +351,7 @@ func NewDecryptReaderAt(aead cipher.AEAD, baseNonce []byte, src io.ReaderAt, siz
 	finalChunkOff := finalChunkIndex * encChunkSize
 	finalChunkSize := size - finalChunkOff
 	finalChunk := make([]byte, finalChunkSize)
-	if nn, err := src.ReadAt(finalChunk, finalChunkOff); err == io.EOF && int64(nn) == finalChunkSize {
-		// ReadAt may return (n, io.EOF) at the end of the input.
-	} else if err == io.EOF {
-		return nil, fmt.Errorf("failed to read final chunk: %w", io.ErrUnexpectedEOF)
-	} else if err != nil {
+	if err := readFullAt(src, finalChunk, finalChunkOff); err != nil {
 		return nil, fmt.Errorf("failed to read final chunk: %w", err)
 	}
 	var nonceBuf [maxNonceSize]byte
@@ -376,19 +385,12 @@ func (r *DecryptReaderAt) ReadAt(p []byte, off int64) (n int, err error) {
 			plaintext = cached.data
 			cacheUpdate = nil
 		} else {
-			nn, err := r.src.ReadAt(chunk[:chunkSize], chunkOff)
-			if err == io.EOF {
-				if int64(nn) != chunkSize {
-					err = io.ErrUnexpectedEOF
-				} else {
-					err = nil
-				}
-			}
-			if err != nil {
+			if err := readFullAt(r.src, chunk[:chunkSize], chunkOff); err != nil {
 				return n, fmt.Errorf("failed to read chunk at offset %d: %w", chunkOff, err)
 			}
 			var nonceBuf [maxNonceSize]byte
 			nonce := aeadNonce(&nonceBuf, &r.baseNonce, nonceForChunk(chunkIndex), r.a)
+			var err error
 			plaintext, err = r.a.Open(chunk[:0], nonce[:], chunk[:chunkSize], nil)
 			if err != nil {
 				return n, fmt.Errorf("failed to decrypt and authenticate chunk at offset %d: %w", chunkOff, err)

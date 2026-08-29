@@ -5,6 +5,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -696,8 +697,8 @@ func TestDecryptReaderAtTruncated(t *testing.T) {
 	// Truncate ciphertext but lie about size
 	truncated := ciphertext[:len(ciphertext)-100]
 	_, err = rawchunked.NewDecryptReaderAt(aead, baseNonce, bytes.NewReader(truncated), int64(len(ciphertext)))
-	if err == nil {
-		t.Error("truncated: expected error, got nil")
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("truncated: got err=%v, want io.ErrUnexpectedEOF", err)
 	}
 }
 

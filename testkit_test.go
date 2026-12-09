@@ -84,7 +84,7 @@ func runVector(t *testing.T, vec testVector) {
 			t.Fatal("decompress:", err)
 		}
 
-		if vec.AEAD == "AEAD_AES_128_GCM" {
+		if vec.AEAD == "AEAD_AES_128_GCM" || vec.AEAD == "AEAD_AES_256_GCM" {
 			// Test the high-level cobblestone package.
 			testDecryptReader(t, vec, key, ciphertext)
 			testDecryptReaderAt(t, vec, key, ciphertext)

@@ -18,9 +18,9 @@ const cs = rawchunked.ChunkSize
 const overhead = rawchunked.ChunkOverhead
 const headerSize = 56 // salt (24) + commitment (32)
 
-func newKey(t *testing.T) []byte {
+func newKey(t *testing.T, keySize int) []byte {
 	t.Helper()
-	key := make([]byte, cobblestone.KeySize)
+	key := make([]byte, keySize)
 	if _, err := rand.Read(key); err != nil {
 		t.Fatal(err)
 	}
@@ -29,30 +29,32 @@ func newKey(t *testing.T) []byte {
 
 func TestRoundTrip(t *testing.T) {
 	if testing.Short() {
-		testRoundTrip(t, 70, cs+1000)
+		testRoundTrip(t, cobblestone.KeySize, 70, cs+1000)
 		return
 	}
 
-	for _, length := range []int{0, 1000, cs - 1, cs, cs + 1, cs + 100, 2 * cs, 2*cs + 500} {
-		for _, stepSize := range []int{512, 600, 1000, cs - 1, cs, cs + 1} {
-			t.Run(fmt.Sprintf("len=%d,step=%d", length, stepSize), func(t *testing.T) {
-				testRoundTrip(t, stepSize, length)
-			})
+	for _, keySize := range []int{cobblestone.KeySize128, cobblestone.KeySize256} {
+		for _, length := range []int{0, 1000, cs - 1, cs, cs + 1, cs + 100, 2 * cs, 2*cs + 500} {
+			for _, stepSize := range []int{512, 600, 1000, cs - 1, cs, cs + 1} {
+				t.Run(fmt.Sprintf("len=%d,step=%d", length, stepSize), func(t *testing.T) {
+					testRoundTrip(t, keySize, stepSize, length)
+				})
+			}
 		}
 	}
 
 	length, stepSize := 2*cs+500, 1
 	t.Run(fmt.Sprintf("len=%d,step=%d", length, stepSize), func(t *testing.T) {
-		testRoundTrip(t, stepSize, length)
+		testRoundTrip(t, cobblestone.KeySize, stepSize, length)
 	})
 }
 
-func testRoundTrip(t *testing.T, stepSize, length int) {
+func testRoundTrip(t *testing.T, keySize, stepSize, length int) {
 	src := make([]byte, length)
 	if _, err := rand.Read(src); err != nil {
 		t.Fatal(err)
 	}
-	key := newKey(t)
+	key := newKey(t, keySize)
 	context := "test context"
 	var ciphertext []byte
 
@@ -197,7 +199,7 @@ func testRoundTrip(t *testing.T, stepSize, length int) {
 }
 
 func TestContext(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 	plaintext := []byte("hello world")
 
 	buf := &bytes.Buffer{}
@@ -236,7 +238,7 @@ func TestContext(t *testing.T) {
 }
 
 func TestWrongKey(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 	plaintext := []byte("hello world")
 
 	buf := &bytes.Buffer{}
@@ -248,7 +250,7 @@ func TestWrongKey(t *testing.T) {
 	w.Close()
 	ciphertext := buf.Bytes()
 
-	wrongKey := newKey(t)
+	wrongKey := newKey(t, cobblestone.KeySize)
 	_, err = cobblestone.NewDecryptReader(wrongKey, "ctx", bytes.NewReader(ciphertext))
 	if err == nil {
 		t.Error("wrong key: expected error, got nil")
@@ -261,7 +263,7 @@ func TestWrongKey(t *testing.T) {
 }
 
 func TestInvalidKeySize(t *testing.T) {
-	for _, size := range []int{0, 1, 15, 17, 32} {
+	for _, size := range []int{0, 1, 15, 17, 31, 33} {
 		key := make([]byte, size)
 		_, err := cobblestone.NewEncryptWriter(key, "", &bytes.Buffer{})
 		if err == nil {
@@ -298,7 +300,7 @@ func (t *trackingReaderAt) reset() {
 }
 
 func TestDecryptReaderAt(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 	context := "test"
 
 	// Create plaintext spanning exactly 3 chunks: 2 full chunks + partial third
@@ -503,7 +505,7 @@ func TestDecryptReaderAt(t *testing.T) {
 }
 
 func TestDecryptReaderAtEmpty(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	buf := &bytes.Buffer{}
 	w, err := cobblestone.NewEncryptWriter(key, "", buf)
@@ -549,7 +551,7 @@ func TestDecryptReaderAtEmpty(t *testing.T) {
 }
 
 func TestDecryptReaderAtSingleChunk(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	plaintext := make([]byte, 1000)
 	if _, err := rand.Read(plaintext); err != nil {
@@ -604,7 +606,7 @@ func TestDecryptReaderAtSingleChunk(t *testing.T) {
 }
 
 func TestDecryptReaderAtFullChunks(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	plaintext := make([]byte, 2*cs)
 	if _, err := rand.Read(plaintext); err != nil {
@@ -650,7 +652,7 @@ func TestDecryptReaderAtFullChunks(t *testing.T) {
 }
 
 func TestDecryptReaderAtCorrupted(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	plaintext := make([]byte, 2*cs+500)
 	if _, err := rand.Read(plaintext); err != nil {
@@ -705,7 +707,7 @@ func TestDecryptReaderAtCorrupted(t *testing.T) {
 }
 
 func TestDecryptReaderAtConcurrent(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	plaintextSize := 2*cs + 500
 	plaintext := make([]byte, plaintextSize)
@@ -967,7 +969,7 @@ func TestSizeFunctions(t *testing.T) {
 }
 
 func TestDecryptReaderAtInvalidSize(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	plaintext := make([]byte, 1000)
 	if _, err := rand.Read(plaintext); err != nil {
@@ -1003,7 +1005,7 @@ func TestDecryptReaderAtInvalidSize(t *testing.T) {
 }
 
 func TestDecryptReaderAtTruncated(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	plaintext := make([]byte, 2*cs+500)
 	if _, err := rand.Read(plaintext); err != nil {
@@ -1028,7 +1030,7 @@ func TestDecryptReaderAtTruncated(t *testing.T) {
 }
 
 func TestShortFinalChunk(t *testing.T) {
-	key := newKey(t)
+	key := newKey(t, cobblestone.KeySize)
 
 	// Encrypt a message that produces a full final chunk (exactly cs bytes),
 	// requiring an empty trailing chunk.

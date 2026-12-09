@@ -1,7 +1,7 @@
 # filippo.io/cobblestone
 
 Package `cobblestone` implements the chunked (or streaming) encryption scheme
-**Cobblestone-128**, as described in
+**Cobblestone-128** or **Cobblestone-256**, as described in
 [c2sp.org/chunked-encryption](https://c2sp.org/chunked-encryption).
 
 Cobblestone-128 is based on AES-128-GCM and HKDF-SHA-512, and is designed to
